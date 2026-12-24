@@ -7,7 +7,7 @@ Run on 2026-12-23, following [analysis plan 1](analysis-plan-1.md), which was me
 1. **Combining the ideas beats any single one.** `balanced` won 71% to 86% of its games against every other strategy.
 2. **Alone, blocking the opponent and investing in large features are worth far more than saving meeples**, at the weights used here.
 3. **Between two players with a strategy, the first seat wins about 54% to 55%.** Between random players no advantage was found.
-4. **The turn count seems to matter more than going first.** In every table size, the seats that get one turn fewer win much less. This was noticed after the results, so it still needs its own test.
+4. **The turn count seems to matter more than going first.** With 2 to 4 players the seat with one turn fewer wins least, and with 5 the only seat with an extra turn wins most. This was noticed after the results, so it still needs its own test.
 
 ## Which strategies win?
 
@@ -114,14 +114,14 @@ Largest difference between a pairing's real win share and the one its ratings pr
 
 The 71 tiles rarely divide evenly, so some seats get one turn more. Without discarded tiles:
 
-| Players | Turns by seat | Weakest seats |
+| Players | Turns by seat | What happened |
 |---|---|---|
-| 2 | 36, 35 | The second, which has fewer turns |
-| 3 | 24, 24, 23 | The last, which has fewer turns |
-| 4 | 18, 18, 18, 17 | The last, which has fewer turns |
-| 5 | 15, 14, 14, 14, 14 | All but the first, which have fewer turns |
+| 2 | 36, 35 | The second wins least |
+| 3 | 24, 24, 23 | The last wins least |
+| 4 | 18, 18, 18, 17 | The last wins least |
+| 5 | 15, 14, 14, 14, 14 | The second and third. The first, with its extra turn, wins far more than any other |
 
-With 3 players the first and second seats do about equally well, and with 4 players the first is no better than the second and third. That fits an advantage from the extra turn, not from starting. Among seats with the same number of turns, later seats even seem to do slightly better.
+With 3 players the first and second seats do about equally well, and with 4 players the first is no better than the second and third. That fits an advantage from the extra turn, not from starting. Among seats with the same number of turns, later seats even seem to do better. With 5 players that effect is large: the last seat wins 21.5% and the second 14.8%, both with 14 turns. The turn count is therefore not the whole explanation.
 
 This was not in the plan. The real test is a separate experiment that gives every seat the same number of turns.
 
