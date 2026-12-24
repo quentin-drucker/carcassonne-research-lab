@@ -71,6 +71,7 @@ function recount(placed: Placed[]): FeatureState[] {
         pennants: letter === "c" ? parts.reduce((n, s) => n + tile(s).cities[+s.segment[1]!]!.pennants, 0) : 0,
         complete: letter === "m" ? around === 9 : letter !== "f" && closed(group),
         completedCities: [...cities].filter(closed).length,
+        meeples: [],
       };
     })
     .sort(order);
@@ -113,7 +114,7 @@ test("F1-F5, G7, E5: tracked features equal a full recount after every placement
 /** The features plus the tracker's internal values for every tile on the board. */
 function everything(land: Landscape): string {
   const inside = land as unknown as Record<string, ArrayLike<number>>;
-  const internal = ["parent", "weight", "openSides", "pennantCount", "ring", "log", "logStart"].map((name) => {
+  const internal = ["parent", "weight", "openSides", "pennantCount", "claims", "ring", "log", "logStart"].map((name) => {
     const values = Array.from(inside[name]!);
     return name.startsWith("log") ? values : land.cells.flatMap((_, turn) => land.segmentsOf(turn).map((s) => values[s]));
   });
