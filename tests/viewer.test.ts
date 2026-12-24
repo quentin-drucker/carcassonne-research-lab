@@ -11,7 +11,7 @@ import { stateHash } from "../src/formats/canonical.ts";
 import { type GameRecord, recordProblems } from "../src/formats/record.ts";
 import { featureStates, turnState } from "../src/formats/state.ts";
 import { DIORAMA } from "../src/viewer/diorama.ts";
-import { REPLAYS } from "../src/viewer/games.ts";
+import { FIRST_GAME, REPLAYS } from "../src/viewer/games.ts";
 import { type Piece, cityShape, inRings, layout, meepleSpot, roadLine, segmentAt, standing, toBoard, toLine } from "../src/viewer/layout.ts";
 import { featureOf, gameAt, lastStep, meeplesOf, placedTiles } from "../src/viewer/replay.ts";
 import { SIZE, fieldsFromDrawing, rasterize } from "../scripts/tile-geometry.ts";
@@ -145,8 +145,9 @@ test("a meeple stands on exactly the feature it claims, on every tile in every r
 const GAMES = globSync("data/replays/*.json").map((f) => JSON.parse(readFileSync(f, "utf8")) as GameRecord);
 
 test("the list of replays matches the files", () => {
-  assert.deepEqual(REPLAYS.map((r) => r.name).sort(), globSync("data/replays/*.json").map((f) => basename(f, ".json")).sort());
+  assert.deepEqual([...REPLAYS.map((r) => r.name), "balanced-blocker"].sort(), globSync("data/replays/*.json").map((f) => basename(f, ".json")).sort());
   for (const r of REPLAYS) assert.equal((JSON.parse(readFileSync(`data/replays/${r.name}.json`, "utf8")) as GameRecord).agents.length, r.players);
+  assert.ok(REPLAYS.some((r) => r.name === FIRST_GAME));
   assert.deepEqual([...new Set(REPLAYS.map((r) => r.players))].sort(), [2, 3, 4, 5]);
 });
 

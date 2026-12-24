@@ -1,6 +1,6 @@
 # Agents
 
-All agents see the same things: the board, their tile, and how many tiles of each type are left. The first six look no further than the current turn.
+All agents see the same things: the board, their tile, and how many tiles of each type are left. Only the expert and the four players based on it (master, loner, spender and realist) look further than the current turn.
 
 | Agent | How it chooses |
 |---|---|
@@ -10,7 +10,6 @@ All agents see the same things: the board, their tile, and how many tiles of eac
 | `builder@1` | Greedy, plus the extra points its unfinished cities and monasteries would bring, times a rough chance of finishing them |
 | `blocker@1` | Greedy, minus the points of its strongest opponent |
 | `balanced@1` | All three additions, applied to both sides |
-
 | `instinct@1` | A fuller judgment with settings tuned by self-play, still for the current turn only |
 | `expert@1` | The same judgment, looking 6 turns ahead: its 8 best-looking moves, each tried in at least 4 possible futures |
 | `master@1` | The expert with 16 moves and at least 8 futures |
@@ -59,4 +58,4 @@ What the trials on pilot decks showed (win shares with 95% intervals; the real t
 ## Limits
 
 - The weights of the first six (5 points per meeple, 1 for promises, 1 for the opponent) and the chance of finishing a feature were chosen by judgment. They are not tuned. "Saving meeples barely helps" is therefore a statement about this weight, not about saving meeples.
-- These are pilot results between two players. The tournament in step 3.5 is the first real result.
+- The numbers on this page come from pilot games between two players. The real results are in [findings 1](findings-1.md) and [findings 2](findings-2.md).

@@ -40,6 +40,7 @@ else {
   const shots: Record<string, string> = {
     default: "board=diorama&picture=default", close: "board=diorama&picture=close", top: "board=diorama&picture=top", "top-plain": "board=diorama&picture=top&scenery=off",
     "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top",
+    overview: "game=experts-4&turn=71&picture=default", // Cropped to 1600 x 940 for docs/images/board.jpg.
     game: `${FULL}&picture=default`, "game-close": `${FULL}&picture=close`, "game-top": `${FULL}&picture=top`, "game-weak": `${FULL}&picture=default&gpu=low-power`, "game-weak-most": `${FULL}&picture=default&gpu=low-power&sharp=1.323`, "game-weak-sharp": `${FULL}&picture=default&gpu=low-power&sharp=1.6`,
     "game-low-fire": `${FULL}&picture=low&from=5`, "game-low-window": `${FULL}&picture=low&from=35`, "game-low": `${FULL}&picture=low`, "game-low-east": `${FULL}&picture=low&from=60`, "game-low-west": `${FULL}&picture=low&from=170`,
     arriving: "game=balanced-blocker&turn=20&picture=default&arriving=0.4", "arriving-top": "game=balanced-blocker&turn=20&picture=top&arriving=0.4",

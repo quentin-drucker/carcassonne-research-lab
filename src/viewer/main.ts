@@ -10,7 +10,7 @@ import { xOf, yOf } from "../engine/board.ts";
 import { type Rotation, TILES, segments } from "../engine/tiles.ts";
 import { Rig } from "./camera.ts";
 import { ALL_TILES, DIORAMA } from "./diorama.ts";
-import { REPLAYS } from "./games.ts";
+import { FIRST_GAME, REPLAYS } from "./games.ts";
 import { tilePicture } from "./ground.ts";
 import { TILE } from "./layout.ts";
 import { type Feature, type Played, featureOf, gameAt, lastStep, meeplesOf, placedTiles } from "./replay.ts";
@@ -35,7 +35,7 @@ const OPPONENTS: Record<string, string> = { master: "Thinks ahead, longest", exp
 const SAVED = "carcassonne-live-game";
 const live = !fixed && query.has("play");
 let table = live ? restore(localStorage.getItem(SAVED)) : null;
-let record: Played | null = fixed ? null : live ? (table?.record ?? { agents: [], turns: [] }) : await (await fetch(new URL(`../../data/replays/${encodeURIComponent(query.get("game") ?? REPLAYS[0]!.name)}.json`, import.meta.url))).json();
+let record: Played | null = fixed ? null : live ? (table?.record ?? { agents: [], turns: [] }) : await (await fetch(new URL(`../../data/replays/${encodeURIComponent(query.get("game") ?? FIRST_GAME)}.json`, import.meta.url))).json();
 let tiles = fixed ? fixed.tiles : placedTiles(record!);
 /** The last step to go to. Final scoring only exists once a live game is over. */
 const end = () => !record ? 0 : !live ? lastStep(record) : table && table.tile === null ? lastStep(record) : record.turns.length;
@@ -183,7 +183,8 @@ function listen(): void {
   $("#back").onclick = () => byHand(step - 1); $("#forward").onclick = () => byHand(step + 1); $("#play").onclick = () => play(!playing);
   $("#line").oninput = (e) => byHand(Number((e.target as HTMLInputElement).value));
   $("#fit").onclick = () => rig.fit(inView()); $("#in").onclick = () => rig.zoom(1.4); $("#out").onclick = () => rig.zoom(1 / 1.4);
-  $("#above").onclick = () => { rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); if (live) offer(); };
+  $("#got-it").onclick = () => { closeTip(); canvas.focus(); };
+  $("#above").onclick = () => { closeTip(); rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); if (live) offer(); };
   $("#scenery").onclick = () => { scenery = !scenery; $("#scenery").setAttribute("aria-pressed", String(scenery)); draw(); };
 
   // A click selects, a drag moves the camera. A second finger always means moving.
@@ -206,7 +207,7 @@ function listen(): void {
     if (on.matches("input, select")) return;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (e.key === " " && !on.matches("button")) play(!playing);
-    else if (e.key === "Escape") choose(null);
+    else if (e.key === "Escape") { closeTip(); choose(null); }
     else if (on === canvas && arrow) walk(arrow[0]!, arrow[1]!);
     else if (on === canvas && e.key === "Enter") { const tile = selected?.tile ?? count() - 1; selectTile(tile, selected ? placesOn(tile).indexOf(selected.segment) + 1 : 0); }
     else if (on === canvas && (e.key === "+" || e.key === "=")) rig.zoom(1.4);
@@ -280,10 +281,21 @@ function next(): void {
   thinker.postMessage(asked.saved);
 }
 
+const TIP = `carcassonne-tip-${live ? "play" : "replay"}`;
+/** Points out the view button the first time someone opens a game to play, and the first time to watch. */
+function showTip(): void {
+  try { $("#tip").hidden = localStorage.getItem(TIP) !== null; } catch { /* Without storage it could never stay closed. */ }
+}
+function closeTip(): void {
+  if ($("#tip").hidden) return;
+  $("#tip").hidden = true;
+  try { localStorage.setItem(TIP, "seen"); } catch { /* It returns next time. */ }
+}
+
 function start(saved: Saved): void {
   thinker?.terminate(); thinker = null; trial = null; play(false); choose(null);
   table = new Table(saved); record = table.record; tiles = placedTiles(record); board.use(tiles);
-  step = -1; game = gameAt(record, 0); rig.following = true; goTo(0, false); next();
+  step = -1; game = gameAt(record, 0); rig.following = true; goTo(0, false); next(); showTip();
 }
 
 /** The panel for your turn, for waiting, and for starting a game. */
@@ -335,13 +347,13 @@ else if (record) {
   document.title = `${heading}, Carcassonne Research Lab`; $("#title").textContent = heading;
   const list = $<HTMLSelectElement>("#game"); $("#games").hidden = false;
   list.innerHTML = REPLAYS.map((r) => `<option value="${r.name}">${r.players} players: ${r.label}</option>`).join("");
-  list.value = query.get("game") ?? REPLAYS[0]!.name;
+  list.value = query.get("game") ?? FIRST_GAME;
   list.onchange = () => { location.search = `?game=${list.value}`; };
 }
 resize();
 const wanted = live ? end() : query.has("turn") ? Number(query.get("turn")) || 0 : picture ? tiles.length - 1 : 0;
 for (const stop of query.get("via")?.split(",").map(Number) ?? []) goTo(stop, false); // For checking that the way to a turn does not matter.
-if (picture === "top") rig.setFlat(true);
+if (picture === "top" || !(picture || fixed)) { rig.setFlat(true); $("#above").setAttribute("aria-pressed", "true"); } // Games open from above, where they are easiest to follow.
 if (game) goTo(wanted, false); else { draw(); rig.fit(tiles, 0); }
 if (picture === "low") { rig.controls.target.y = 8; rig.camera.position.copy(direction(Number(query.get("from") ?? -52), 4)).multiplyScalar(330).add(rig.controls.target); rig.controls.update(); }
 if (query.has("arriving")) board.arrive(Number(query.get("arriving")));
@@ -360,5 +372,6 @@ if (picture) {
   await send({ image: canvas.toDataURL("image/png"), triangles: board.triangles(), buildMs, gpuMs: times.sort((a, b) => a - b)[times.length >> 1] });
 } else {
   listen(); play(false); if (live) next();
+  if (game) showTip();
   await renderer.setAnimationLoop(frame);
 }

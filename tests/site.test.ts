@@ -51,6 +51,8 @@ test("the built site is complete, small enough and has no broken links", async (
       assert.doesNotMatch(html, /node_modules|undefined|NaN|\.ts"/, page);
       for (const [, link] of html.matchAll(/(?:href|src)="([^"]*)"/g)) {
         if (/^(https:|data:|#)/.test(link!)) continue;
+        const game = /[?&]game=([^&]+)/.exec(link!)?.[1];
+        if (game) assert.ok(existsSync(join(out, `data/replays/${game}.json`)), `${page} links to the game ${game}`);
         let target = posix.join(posix.dirname(page), link!.split("?")[0]!);
         if (target.endsWith("/") || target === ".") target = posix.join(target, "index.html");
         assert.ok(existsSync(join(out, target)), `${page} links to ${link}`);

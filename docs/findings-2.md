@@ -145,7 +145,7 @@ Without looking ahead, `instinct` stays at half of `expert`'s wins or less at ev
 | **saver** | 14.3% (13.9 to 14.7, p < 0.001) | 5.2% (4.9 to 5.4, p < 0.001) | 1.7% (1.5 to 1.9, p < 0.001) |
 <!-- /simple-shares -->
 
-`balanced` gives every free meeple a fixed value. With 2 players each has about 35 turns, with 5 only about 14. The likely reason for its collapse is that saving meeples then costs points that never come back. Two things fit this: `saver`, which has the same habit, collapses too, and the newer players, whose value for a meeple falls with the turns left, do not. It was not tested by itself.
+`balanced` values a free meeple at 5 points at the start of the game, falling to 0 at the end, however many people play. With 2 players each has about 35 turns, with 5 only about 14. The likely reason for its collapse is that saving meeples then costs points that never come back. Two things fit this: `saver`, which has the same habit, collapses too, and the newer players, whose value for a meeple follows the turns a player has left and so starts lower at bigger tables, do not collapse. It was not tested by itself.
 
 Does blocking lose value with more players? Builder minus blocker, corrected together:
 
@@ -193,5 +193,5 @@ Yes, slightly. With two players `blocker` beat `builder` in 54% of their games. 
 - In the futures it imagines, a player assumes that everyone else judges positions as it does. Here that is nearly true, which may flatter it.
 - Results at a table depend on who else sits there. These tables hold only these players.
 - `master` met only `expert`, in 300 games.
-- **How strong these players are against people is unknown.**
+- **How strong these players are against people has not been measured.** `master` easily beats the creator of this project in casual games. `expert` has not been tried, and nobody else has played either of them.
 - The raw games are not in git. `npm run experiment -- experiments/ID.json` rebuilds them and compares the checksum.
