@@ -1,0 +1,7 @@
+import type { Agent } from "./agent.ts";
+import { random } from "./random.ts";
+
+/** Every released agent. Each has a locked checksum of its play in fixtures/agents/. */
+export const AGENTS: readonly Agent[] = [random];
+
+export const agentId = (agent: Agent): string => `${agent.name}@${agent.version}`;

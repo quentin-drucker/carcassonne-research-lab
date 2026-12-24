@@ -13,6 +13,9 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/engine/landscape.ts` | The board plus connected roads, cities, fields and monasteries. Union-find with rollback, and a ring that lists each feature's segments |
 | `src/engine/game.ts` | Turns, meeples, majorities, scoring during and after the game, and win shares. Exact undo of whole turns, half turns and final scoring |
 | `src/engine/random.ts` | Seeded random streams that do not affect each other |
+| `src/agents/` | Computer players. `agent.ts` defines what they see and return. `index.ts` lists every released version |
+| `src/experiments/play.ts` | Plays one recorded game between agents from its seeds |
+| `fixtures/agents/` | One locked checksum per released agent version. If it plays differently, the gate fails |
 | `src/formats/` | Record consistency checks, the standard turn state and its hash |
 | `src/design/` | Every color, type size, gap, icon and player emblem. Shown in `docs/style-guide.html`, which `npm run style-guide` generates |
 | `src/viewer/` | The 3D board. `layout.ts` decides which model stands where, without a browser, so tests can check it. `ground.ts` paints the ground, `scene.ts` builds the scene. `npm run view` serves the page |

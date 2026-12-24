@@ -44,3 +44,10 @@ Inside `features`: `tiles` counts different tiles (for a monastery, itself plus 
 ## Locked files
 
 `locks.json` holds checksums of finished files. An accidental edit fails the gate. To change one on purpose, explain it in `DECISIONS.md`, raise its version if results depend on it, and run `npm run lock -- <file>`.
+
+## Random streams and agent versions
+
+- A game's tile seed alone decides its deck. Each seat has its own stream, made from its agent seed and its seat number, so no agent can affect the tiles or another agent's choices.
+- An agent sees the board, its tile and how many tiles of each type are left. It never sees their order.
+- A released agent version never changes how it plays. `fixtures/agents/` holds its locked checksum, and an improvement gets a new version. To release one, add it to `src/agents/index.ts`, save the checksum the failing test prints, and lock that file.
+- `random@1` appears only in the locked reference games, which a test script played. The agent is `random@2`.
