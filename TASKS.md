@@ -4,7 +4,8 @@
 
 ## Now
 
-- [ ] Phase 3: baseline agents and first experiments
+- [ ] 3.2 Parallel runner with write-once results that resumes after interruption
+- [ ] 3.3 to 3.5 Baseline agents, statistics and first results, then Gate 3
 
 ## Next
 
@@ -14,11 +15,11 @@
 
 - [ ] Phases 5 to 9
 - [ ] Test the 3D view on a phone (Phase 4)
-- [ ] With the agent framework (Phase 3): give each seat its own random stream, and pick uniformly without the 1 in 4 billion rounding bias
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-23: 3.1 Agent interface and random agent. Every seat has its own random stream, picks are exactly even, and each released version is locked to how it plays
 - 2026-12-23: **Gate 2** passed. Quentin approved the diorama and the keep, well, crops and grass tufts
 - 2026-12-23: 2.5 Diorama built from the kit. City borders, roads, gates and scenery are tested against the separate tile drawings on all 24 tiles
 - 2026-12-23: 2.4 Model kit: 16 models in the style of column A. A full board of them takes about 14 ms per frame on integrated graphics

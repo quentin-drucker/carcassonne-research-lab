@@ -8,12 +8,11 @@ import { pathToFileURL } from "node:url";
 import { placementCell, placementRotation, xOf, yOf } from "../src/engine/board.ts";
 import { Game, NO_MEEPLE } from "../src/engine/game.ts";
 import { seededRandom, shuffled } from "../src/engine/random.ts";
-import { START_TILE, TILES } from "../src/engine/tiles.ts";
+import { TILES } from "../src/engine/tiles.ts";
+import { DECK } from "../src/experiments/play.ts";
 import { stateHash } from "../src/formats/canonical.ts";
 import type { GameRecord, Turn } from "../src/formats/record.ts";
 import { turnState } from "../src/formats/state.ts";
-
-const DECK = TILES.flatMap((t, i) => Array<number>(t.count - (t.id === START_TILE ? 1 : 0)).fill(i));
 
 // One stream drives the shuffle and every seat, which is fine for checking rules. Real agents get a stream each.
 /** A complete random game with 2 to 5 players. `each` runs after every turn and after final scoring. `blocked` names a tile that is drawn last, while everyone plays to leave it nowhere to go. */
