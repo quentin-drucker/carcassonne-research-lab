@@ -183,7 +183,8 @@ function listen(): void {
   $("#back").onclick = () => byHand(step - 1); $("#forward").onclick = () => byHand(step + 1); $("#play").onclick = () => play(!playing);
   $("#line").oninput = (e) => byHand(Number((e.target as HTMLInputElement).value));
   $("#fit").onclick = () => rig.fit(inView()); $("#in").onclick = () => rig.zoom(1.4); $("#out").onclick = () => rig.zoom(1 / 1.4);
-  $("#above").onclick = () => { rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); if (live) offer(); };
+  $("#got-it").onclick = () => { closeTip(); canvas.focus(); };
+  $("#above").onclick = () => { closeTip(); rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); if (live) offer(); };
   $("#scenery").onclick = () => { scenery = !scenery; $("#scenery").setAttribute("aria-pressed", String(scenery)); draw(); };
 
   // A click selects, a drag moves the camera. A second finger always means moving.
@@ -206,7 +207,7 @@ function listen(): void {
     if (on.matches("input, select")) return;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (e.key === " " && !on.matches("button")) play(!playing);
-    else if (e.key === "Escape") choose(null);
+    else if (e.key === "Escape") { closeTip(); choose(null); }
     else if (on === canvas && arrow) walk(arrow[0]!, arrow[1]!);
     else if (on === canvas && e.key === "Enter") { const tile = selected?.tile ?? count() - 1; selectTile(tile, selected ? placesOn(tile).indexOf(selected.segment) + 1 : 0); }
     else if (on === canvas && (e.key === "+" || e.key === "=")) rig.zoom(1.4);
@@ -280,10 +281,21 @@ function next(): void {
   thinker.postMessage(asked.saved);
 }
 
+const TIP = `carcassonne-tip-${live ? "play" : "replay"}`;
+/** Points out the view button the first time someone opens a game to play, and the first time to watch. */
+function showTip(): void {
+  try { $("#tip").hidden = localStorage.getItem(TIP) !== null; } catch { /* Without storage it could never stay closed. */ }
+}
+function closeTip(): void {
+  if ($("#tip").hidden) return;
+  $("#tip").hidden = true;
+  try { localStorage.setItem(TIP, "seen"); } catch { /* It returns next time. */ }
+}
+
 function start(saved: Saved): void {
   thinker?.terminate(); thinker = null; trial = null; play(false); choose(null);
   table = new Table(saved); record = table.record; tiles = placedTiles(record); board.use(tiles);
-  step = -1; game = gameAt(record, 0); rig.following = true; goTo(0, false); next();
+  step = -1; game = gameAt(record, 0); rig.following = true; goTo(0, false); next(); showTip();
 }
 
 /** The panel for your turn, for waiting, and for starting a game. */
@@ -360,5 +372,6 @@ if (picture) {
   await send({ image: canvas.toDataURL("image/png"), triangles: board.triangles(), buildMs, gpuMs: times.sort((a, b) => a - b)[times.length >> 1] });
 } else {
   listen(); play(false); if (live) next();
+  if (game) showTip();
   await renderer.setAnimationLoop(frame);
 }

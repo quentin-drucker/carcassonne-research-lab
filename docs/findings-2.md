@@ -145,7 +145,7 @@ Without looking ahead, `instinct` stays at half of `expert`'s wins or less at ev
 | **saver** | 14.3% (13.9 to 14.7, p < 0.001) | 5.2% (4.9 to 5.4, p < 0.001) | 1.7% (1.5 to 1.9, p < 0.001) |
 <!-- /simple-shares -->
 
-`balanced` gives every free meeple a fixed value. With 2 players each has about 35 turns, with 5 only about 14. The likely reason for its collapse is that saving meeples then costs points that never come back. Two things fit this: `saver`, which has the same habit, collapses too, and the newer players, whose value for a meeple falls with the turns left, do not. It was not tested by itself.
+`balanced` values a free meeple at 5 points at the start of the game, falling to 0 at the end, however many people play. With 2 players each has about 35 turns, with 5 only about 14. The likely reason for its collapse is that saving meeples then costs points that never come back. Two things fit this: `saver`, which has the same habit, collapses too, and the newer players, whose value for a meeple follows the turns a player has left and so starts lower at bigger tables, do not collapse. It was not tested by itself.
 
 Does blocking lose value with more players? Builder minus blocker, corrected together:
 

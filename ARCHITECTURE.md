@@ -19,7 +19,7 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/experiments/schedule.ts` | Which games an experiment consists of: every group of agents on every deck, once per seat rotation |
 | `src/experiments/run.ts`, `worker.ts` | Plays them on all cores. Continues interrupted runs and never changes finished ones |
 | `analysis/stats.py` | Python statistics, standard library only: intervals, corrected tests and ratings, with one deck as one sample |
-| `analysis/first_results.py` | Fills the tables of `docs/findings-1.md` from the finished runs |
+| `analysis/first_results.py`, `table_results.py` | Fill the tables of `docs/findings-1.md` and `docs/findings-2.md` from the finished runs |
 | `experiments/` | One settings file per experiment. `npm run experiment -- experiments/ID.json` runs or continues it |
 | `results/` | One manifest per run, with the checksum of its games. The games are in `results/raw/`, outside git, and can be rebuilt from the manifest |
 | `fixtures/agents/` | One locked checksum per released agent version. If it plays differently, the gate fails |
@@ -32,7 +32,7 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `oracle/` | A second implementation of the rules in Python, written only from the rules spec. `python oracle/check.py FILE.jsonl` replays recorded games and reports every difference |
 | `scripts/random-games.ts` | Plays complete random games and has the Python checker replay them, in parallel |
 | `scripts/speed.ts` | Full random games per second on one core. Part of the gate, which fails below 100,000 turns per second |
-| `scripts/gate.ts` | Runs all checks in parallel |
+| `scripts/gate.ts` | Runs every check: speed first and alone, the rest in parallel |
 | `scripts/check-boundaries.ts` | Module import rules, and raw colors kept out of everything except `src/design` |
 | `scripts/locks.ts` | Checksums of finished files |
 | `scripts/color-math.ts` | Contrast, and color differences with and without color blindness |
