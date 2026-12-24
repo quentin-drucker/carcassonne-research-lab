@@ -5,9 +5,9 @@ export const SHOTS = (players: Tokens["PLAYERS"], terrain: Tokens["TERRAIN"]) =>
   const near = { ground: terrain.grass, size: [800, 600], azimuth: -58, elevation: 27 };
   const one = (name: string, distance: number, height: number, more = {}) => ({ ...near, models: [[name, 0, 0]] as Placed[], distance, target: [0, height, 0], ...more });
   const crowd: [string, number][] = [["house", 160], ["cottage", 160], ["tree", 200], ["tree-tall", 100], ["tree-small", 180], ["bush", 200], ["tower", 128], ["wall-1", 260], ["wall-2", 260], ["gate", 24], ["monastery", 6], ["road", 60], ["road-bend", 40], ["fence", 100], ["hedge", 80]];
-  const [blue, gold] = players.map((p) => p.color);
+  const [red, blue] = players.map((p) => p.color);
   const row: Placed[] = [["wall-1", -6.4, 0], ["wall-2", -5.48, 0], ["tower", -4.6, 0], ["gate", -2.4, 0], ["house", 0.2, 0], ["cottage", 2.3, 0], ["monastery", 5.3, 0],
-    ["tree", -6.4, 3], ["tree-tall", -5.2, 3], ["tree-small", -4.2, 3], ["bush", -3.2, 3.1], ["hedge", -1.8, 3.1], ["fence", 0, 3.1], ["meeple", 2, 3.1, 15, blue], ["meeple", 4, 3.1, 15, gold], ["road", 5.4, 3.2]];
+    ["tree", -6.4, 3], ["tree-tall", -5.2, 3], ["tree-small", -4.2, 3], ["bush", -3.2, 3.1], ["hedge", -1.8, 3.1], ["fence", 0, 3.1], ["meeple", 2, 3.1, 15, red], ["meeple", 4, 3.1, 15, blue], ["road", 5.4, 3.2]];
   return {
     kit: { ground: terrain.grass, size: [1600, 900], models: row, distance: 36, azimuth: -84, elevation: 32, target: [0.7, 0.3, 1.4], reach: 10 },
     "kit-far": { ground: terrain.grass, size: [1600, 1000], models: row, distance: 128, azimuth: -52, elevation: 37, target: [0, 0, 0], reach: 10 },

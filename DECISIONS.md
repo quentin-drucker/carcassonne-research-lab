@@ -74,7 +74,7 @@ Trade-offs: The most modeling work, and the most care needed to keep the board r
 
 ## D-008 — One color per player on every surface (2026-12-23)
 
-Status: accepted
+Status: colors replaced by D-016. One color and emblem per player still holds
 Context: Player colors must differ from each other and from the terrain, also for color-blind viewers, and work beside the dark interface. The magenta used in the first renders turned stone gray without green cones.
 Decision: Blue, gold, magenta, white and sky, each with its own emblem. They were found by searching about 2,000 colors. The gate checks the distances. Agents in charts use a separate set of four colors per surface.
 Alternatives: Separate light and dark versions (breaks a player's identity between board and charts). Black (invisible on the dark interface). Red and green (lost in roofs and grass).
@@ -140,3 +140,12 @@ Decision: Rank the moves by a tuned judgment, then try the best 8 (master: 16) i
 Evidence: 95% against the same judgment without looking ahead on 48 pilot decks. No clear gain beyond 6 turns (docs/agents.md).
 Alternatives: Monte Carlo tree search (step 6.2). With so many moves and tiles a tree rarely visits the same position twice, so it would mostly repeat this with more bookkeeping. Playing every future to the end (far slower, and 16 turns were no better than 6). Machine learning (a later, separate decision).
 Trade-offs: The player assumes others judge as it does. A tree could still win where one exact reply matters, which stays untested.
+
+## D-016 — Player colors are those of the real meeples (2026-12-24)
+
+Status: accepted
+Context: Quentin asked for the colors of the classic set everywhere: pages, charts, replays and pictures.
+Decision: Red, blue, yellow, black and green, measured on photos of Quentin's meeples, in one list (`WOOD` in `src/design/tokens.ts`). Chart colors and the worse-to-better scale use the same hues. Emblems and outlines carry what the colors cannot.
+Evidence: The first four stay at least 13 apart under every simulated color blindness. Green is only 3 from red and 4 from blue there, where 8 is the aim, so it is the last seat and the design test no longer asks that of it.
+Alternatives: Keep the searched colors of D-008 (better for color-blind viewers, but not the game on the table).
+Trade-offs: With five players, a color-blind viewer needs the emblems beside the board. The meeples on the board have none.

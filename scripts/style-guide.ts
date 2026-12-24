@@ -7,7 +7,7 @@ import { VISION, contrast, simulate, type Vision } from "./color-math.ts";
 
 const words = (key: string) => { const s = key.replace(/[A-Z]/g, (c) => " " + c.toLowerCase()); return s[0]!.toUpperCase() + s.slice(1); };
 const icon = (path: string) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
-const emblem = (seat: number, color = PLAYERS[seat]!.color) => `<svg class="emblem" viewBox="0 0 24 24" aria-hidden="true"><path d="${EMBLEMS[PLAYERS[seat]!.emblem]}" fill="${color}"/></svg>`;
+const emblem = (seat: number, color = PLAYERS[seat]!.color) => `<svg class="emblem" viewBox="0 0 24 24" aria-hidden="true"><path d="${EMBLEMS[PLAYERS[seat]!.emblem]}" fill="${color}" stroke="${THEMES.analysis.text}" stroke-width="2" paint-order="stroke"/></svg>`;
 const meeple = (x: number, y: number, color: string) => `<path d="${ICONS.meeple}" transform="translate(${x} ${y}) scale(1.5)" fill="${color}" stroke="#1f2521" stroke-width=".9"/>`;
 
 /** All five players on grass, road and city floor. */
@@ -59,7 +59,7 @@ p{max-width:${TYPE.measure}ch;margin:${SPACE[1]}px 0 ${SPACE[4]}px}
 figure{margin:0}figcaption,.note{font-size:${sizes.small}px;color:var(--muted-text)}
 img,svg{display:block;width:100%}img{border-radius:${RADIUS.panel}px}
 .icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.emblem{width:18px;height:18px;flex:none}
+.emblem{width:18px;height:18px;flex:none;overflow:visible}
 .pictures,.visions,.two{display:grid;gap:${SPACE[4]}px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
 .visions{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .visions svg{border-radius:${RADIUS.control}px;margin-bottom:${SPACE[1]}px}
@@ -85,11 +85,11 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style></head><body><main>
 <h1>A painted miniature, read like a map</h1>
 <p>The board looks like a hand-painted diorama. The interface around it stays plain, so the board is the richest thing on every page.</p>
-<div class="pictures"><figure><img src="images/painted-look.jpg" alt="Nine tiles of painted countryside with two walled cities, a road and a monastery"><figcaption>Target look, default view. Rough models.</figcaption></figure>
-<figure><img src="images/painted-look-close.jpg" alt="Close view of the walled city with a blue meeple inside"><figcaption>Up close: worn stone, timber frames, short grass.</figcaption></figure></div>
+<div class="pictures"><figure><img src="images/diorama.jpg" alt="Nine tiles of painted countryside with two walled cities, a road and a monastery"><figcaption>Default view.</figcaption></figure>
+<figure><img src="images/diorama-close.jpg" alt="Close view of the walled city with a red meeple inside"><figcaption>Up close: worn stone, timber frames, short grass.</figcaption></figure></div>
 
 <h2>Players</h2>
-<p>Each player has one color and one emblem, used on the board, scoreboard, timeline and charts. On light pages, player marks get a dark outline.</p>
+<p>The five meeple colors of the classic edition, in the order of the seats. Each has an emblem, used wherever a color marks a player beside the board. Player marks get an outline: pale on dark surfaces, dark on light ones. Red and green look alike without red or green cones, so never rely on color alone.</p>
 <ul class="score" style="${cssVariables(THEMES.analysis)}">${PLAYERS.map((p, i) => `<li>${emblem(i)}${p.name}<b>${scores[i]}</b></li>`).join("")}</ul>
 <div class="visions">${(Object.keys(VISION) as Vision[]).map((v) => `<figure>${ground(v)}<figcaption>${vision[v]}</figcaption></figure>`).join("")}</div>
 

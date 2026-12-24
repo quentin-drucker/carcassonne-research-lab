@@ -58,8 +58,9 @@ figure { margin: 0 } figcaption { font-weight: 700 }
 .panels svg { display: block; max-width: 100%; height: auto; font-size: 15px; fill: var(--muted-text) }
 .panels .value { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--page); stroke-width: 4px }
 .grid { stroke: var(--line) } .equal { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 4 } .spread { stroke: var(--accent); stroke-width: 2 }
-.more { fill: var(--accent); stroke: var(--accent); stroke-width: 2 } .fewer { fill: var(--page); stroke: var(--accent); stroke-width: 2 }
-.key { width: 16px; height: 16px; vertical-align: -2px; margin-left: 12px } .key:first-child { margin-left: 0 }
+.more { fill: var(--accent); stroke: var(--accent); stroke-width: 2 }
+.seat, .hole { stroke: var(--text) } .plain { fill: var(--context) } .hole { fill: var(--page) }
+.key { width: 16px; height: 16px; overflow: visible; vertical-align: -2px; margin-left: 12px } .key:first-child { margin-left: 0 }
 
 footer { margin-top: 72px; padding-top: 16px; padding-bottom: 32px; font-size: 15px; color: var(--muted-text) }
 footer::before { content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 16px }
