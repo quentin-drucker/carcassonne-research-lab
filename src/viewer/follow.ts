@@ -110,7 +110,7 @@ function panel(): void {
   const select = (name: string, label: string, value: string, options: [string, string][]) => `<label>${label}<select data-key="set-${name}" data-setting="${name}">${options.map(([v, text]) => `<option value="${v}" ${v === value ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
   const settings = () => `<details class="meeples" ${settingsOpen ? "open" : ""}><summary data-key="settings">Best move settings</summary>
     ${select("when", "Show it", when, [["ask", "When I ask"], ["always", "On every turn"], ...game!.players.map((c): [string, string] => [c, `On ${c}'s turns`])])}
-    ${select("thinking", "Thinking", style.thinking, [["quick", "Quick"], ["master", "Like the master"], ["deep", "Deep, slower"]])}
+    ${select("thinking", "Thinking", style.thinking, [["quick", "Quick"], ["master", "Like the master"], ["deep", "Deep, strongest"]])}
     ${select("rivals", "Opponents", style.rivals, [["off", "Ignore them"], ["normal", "Normal"], ["more", "Hold them back"]])}
     ${select("meeples", "Meeples", style.meeples, [["off", "Spend freely"], ["normal", "Normal"], ["more", "Save more"]])}
     ${select("promises", "Unfinished features", style.promises, [["off", "Only sure points"], ["normal", "Normal"], ["more", "Expect more"]])}
