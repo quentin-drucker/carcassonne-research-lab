@@ -9,6 +9,7 @@ const CHECKS: Record<string, string[]> = {
   locks: [NODE, "scripts/locks.ts", "check"],
   speed: [NODE, "scripts/speed.ts", "1"],
   checker: ["python", "-m", "unittest", "discover", "-s", "oracle"],
+  statistics: ["python", "-m", "unittest", "discover", "-s", "analysis"],
 };
 
 const results = await Promise.all(
