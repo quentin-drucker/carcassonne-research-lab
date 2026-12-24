@@ -2,7 +2,7 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PLAYERS, TERRAIN, THEMES, VIEW } from "../design/tokens.ts";
-import { areaOf, paintGround } from "./ground.ts";
+import { areaOf, groundPainter } from "./ground.ts";
 import { type Meeple, type Piece, type PlacedTile, TILE, layout } from "./layout.ts";
 
 /** Direction toward something seen at this azimuth and elevation, in degrees. */
@@ -27,6 +27,12 @@ async function loadModels(names: Iterable<string>): Promise<Map<string, THREE.Bu
     return [name, geometry!];
   })));
 }
+
+/** The block under every tile, slightly smaller than the tile so that a fine line shows where tiles meet. */
+const slab = new THREE.BoxGeometry(TILE - 0.03, 0.75, TILE - 0.03).translate(0, -0.375, 0);
+
+/** Half the height of a meeple. Lying ones are moved this far, so that their middle is on their spot. */
+const HALF_MEEPLE = 0.85;
 
 export interface BoardScene { scene: THREE.Scene; size: number; center: THREE.Vector3; triangles: number; layMeeples(flat: boolean): void; showScenery(on: boolean): void }
 
@@ -66,31 +72,33 @@ export async function buildBoard(tiles: readonly PlacedTile[], meeples: readonly
   const standing: [THREE.Mesh, Meeple][] = [];
   meeples.forEach((m) => {
     const mesh = new THREE.Mesh(models.get("meeple")!, new THREE.MeshStandardNodeMaterial({ vertexColors: true, color: PLAYERS[m.player]!.color, roughness: 0.6 }));
-    mesh.position.set(m.x, m.lying ? 0.24 : 0.02, m.z);
+    const turn = THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7, slide = m.lying ? HALF_MEEPLE : 0;
+    mesh.position.set(m.x + slide * Math.sin(turn), m.lying ? 0.24 : 0.02, m.z + slide * Math.cos(turn));
     // Standing meeples face the camera. Lying ones rest on their back with the head pointing away.
-    mesh.rotation.set(m.lying ? -Math.PI / 2 : 0, THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7, 0, "YXZ");
+    mesh.rotation.set(m.lying ? -Math.PI / 2 : 0, turn, 0, "YXZ");
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
     if (!m.lying) standing.push([mesh, m]);
   });
   // Seen from straight above, a standing meeple is only a thin bar.
   const layMeeples = (flat: boolean) => { for (const [mesh, m] of standing) {
-    const slide = flat ? 0.85 : 0, turn = mesh.rotation.y; // Half its height, so its middle lies on its spot.
+    const slide = flat ? HALF_MEEPLE : 0, turn = mesh.rotation.y;
     mesh.rotation.x = flat ? -Math.PI / 2 : 0; mesh.position.set(m.x + slide * Math.sin(turn), flat ? 1.8 : 0.02, m.z + slide * Math.cos(turn));
   } sun.shadow.needsUpdate = true; };
 
-  const texture = paintGround(tiles, pieces, models, area);
-  const top = new THREE.MeshStandardNodeMaterial({ map: texture, roughness: 1 }), side = new THREE.MeshStandardNodeMaterial({ color: TERRAIN.soil, roughness: 1 });
-  for (const t of tiles) {
-    const width = TILE - 0.03, slab = new THREE.BoxGeometry(width, 0.75, width).translate(t.x * TILE, -0.375, -t.y * TILE);
-    const [p, uv] = [slab.getAttribute("position"), slab.getAttribute("uv")];
-    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - area.x) / area.width, 1 - (p.getZ(i) - area.z) / area.depth);
+  // Pixels per unit of ground. A full board shares about the same memory as a small one.
+  const paintTile = groundPainter(models, tiles.length > 16 ? 64 : 128), side = new THREE.MeshStandardNodeMaterial({ color: TERRAIN.soil, roughness: 1 });
+  const tops = tiles.map((t) => {
+    const top = new THREE.MeshStandardNodeMaterial({ map: paintTile(t, pieces), roughness: 1 });
     const mesh = new THREE.Mesh(slab, [side, side, top, side, side, side]);
-    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-  }
-  let bare: THREE.Texture | undefined; // The same ground without the shade of the scenery, painted when first needed.
+    mesh.position.set(t.x * TILE, 0, -t.y * TILE); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+    return top;
+  });
+  const dressed = tops.map((top) => top.map);
+  let bare: THREE.Texture[] | undefined; // The same ground without the shade of the scenery, painted when first needed.
   const showScenery = (on: boolean) => {
     scenery.visible = on; sun.shadow.needsUpdate = true;
-    top.map = on ? texture : (bare ??= paintGround(tiles, pieces.filter((p) => !p.scenery), models, area));
+    const maps = on ? dressed : (bare ??= tiles.map((t) => paintTile(t, pieces.filter((p) => !p.scenery))));
+    tops.forEach((top, i) => (top.map = maps[i]!));
   };
   const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: THEMES.reading.page, roughness: 1 }));
   table.receiveShadow = true; scene.add(table);

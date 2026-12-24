@@ -4,11 +4,13 @@
 
 ## Now
 
-- [ ] 4.1 Full tile coverage: all 24 types pass the tracing test in every rotation
+- [ ] 4.3 Camera controls, tile and feature selection
+- [ ] 4.4 Replay: play, step, jump, speed
 
 ## Next
 
-- [ ] 4.2 to 4.5 Full boards, controls, replay and the first public page, then Gate 4
+- [ ] 4.5 The first public page, then Gate 4
+- [ ] Before Gate 4: a full board takes 17.2 ms per frame on the Intel chip at 2560 × 1600. The budget is 16.7 ms
 
 ## Later
 
@@ -19,6 +21,8 @@
 
 ## Done
 
+- 2026-12-23: 4.2 Full boards from recorded games. The engine rebuilds every position, and it matches all 71 recorded states
+- 2026-12-23: 4.1 All 24 tiles traced in every rotation, with a tested meeple spot for every city, road, field and monastery
 - 2026-12-23: **Gate 3** passed. Quentin approved the [first findings](docs/findings-1.md)
 - 2026-12-23: 3.5 First results from 330,000 games: a tournament of six agents, and the seat advantage for 2 to 5 players
 - 2026-12-23: 3.4 Statistics with one deck as one sample. On made-up data with known answers, 95% intervals contain the truth about 95% of the time. Counting games as samples would give 66%

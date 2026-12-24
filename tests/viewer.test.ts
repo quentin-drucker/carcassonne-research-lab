@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { AGENTS } from "../src/agents/index.ts";
 import { cellOf } from "../src/engine/board.ts";
 import { Landscape } from "../src/engine/landscape.ts";
-import { type Rotation, type Side, TILES } from "../src/engine/tiles.ts";
+import { type Rotation, type Side, TILES, rotateEdges, segments } from "../src/engine/tiles.ts";
+import { playGame } from "../src/experiments/play.ts";
+import { stateHash } from "../src/formats/canonical.ts";
+import { type GameRecord, recordProblems } from "../src/formats/record.ts";
+import { turnState } from "../src/formats/state.ts";
 import { DIORAMA } from "../src/viewer/diorama.ts";
-import { type Piece, cityShape, inRings, layout, roadLine, toLine } from "../src/viewer/layout.ts";
-import { SIZE, rasterize } from "../scripts/tile-geometry.ts";
+import { type Piece, cityShape, inRings, layout, meepleSpot, roadLine, toBoard, toLine } from "../src/viewer/layout.ts";
+import { positionAt } from "../src/viewer/replay.ts";
+import { SIZE, fieldsFromDrawing, rasterize } from "../scripts/tile-geometry.ts";
 
 const SEEDS = [1, 2, 3, 4, 5];
 const one = (tile: string, rotation: Rotation = 0, seed = 1) => layout([{ tile, x: 0, y: 0, rotation }], [], seed);
@@ -93,4 +100,64 @@ test("the diorama is a legal board, always looks the same, and meeples only clea
   for (const p of bare) if (!p.scenery) assert.ok(kept.has(JSON.stringify(p)));
   assert.ok(dressed.length < bare.length);
   for (const p of dressed) if (p.scenery && p.model !== "tuft") for (const m of DIORAMA.meeples) assert.ok(near(p, m.x, m.z) >= 1.65);
+});
+
+test("every turned tile is the unturned tile, turned clockwise", () => {
+  for (const tile of TILES) {
+    const plain = one(tile.id);
+    for (const rotation of [1, 2, 3] as const) one(tile.id, rotation).forEach((p, i) => {
+      const q = plain[i]!, a = (-rotation * Math.PI) / 2; // Clockwise from above, so a negative turn in Three.js.
+      assert.ok(near(p, q.x * Math.cos(a) + q.z * Math.sin(a), q.z * Math.cos(a) - q.x * Math.sin(a)) < 1e-9 && p.model === q.model && p.scenery === q.scenery, `${tile.id} turned ${rotation}`);
+      assert.ok(Math.abs(Math.sin((p.turn - q.turn - a) / 2)) < 1e-9, `${p.model} on ${tile.id} turned ${rotation}`);
+    });
+  }
+});
+
+test("city ground reaches the middle of every city side and no other, in every rotation", () => {
+  const middles: [number, number][] = [[0, -4.9], [4.9, 0], [0, 4.9], [-4.9, 0]];
+  for (const tile of TILES) for (const rotation of [0, 1, 2, 3] as const) rotateEdges(tile.edges, rotation).split("").forEach((edge, side) => {
+    // The rings turned onto the board, as the ground painter draws them.
+    const inside = tile.cities.some((c) => inRings(cityShape(c.sides).rings.map((r) => r.map((p) => toBoard({ tile: tile.id, x: 0, y: 0, rotation }, p))), middles[side]!));
+    assert.equal(inside, edge === "c", `${tile.id} turned ${rotation}, side ${side}`);
+  });
+});
+
+test("a meeple stands on exactly the feature it claims, on every tile in every rotation", () => {
+  for (const tile of TILES) {
+    const cells = rasterize(tile);
+    const ports = fieldsFromDrawing(tile, cells).map((f) => String(f.ports));
+    for (const segment of segments(tile)) for (const rotation of [0, 1, 2, 3] as const) {
+      const spot = meepleSpot({ tile: tile.id, x: 0, y: 0, rotation }, segment, 0);
+      const a = (rotation * Math.PI) / 2, ground = groundOf(cells, spot.x * Math.cos(a) + spot.z * Math.sin(a), spot.z * Math.cos(a) - spot.x * Math.sin(a));
+      const name = `${segment} on ${tile.id} turned ${rotation}: ${spot.x},${spot.z}`;
+      assert.equal(spot.lying === true, segment[0] === "f", name);
+      if (segment === "m") { assert.ok(Math.hypot(spot.x, spot.z) < 3.2, name); continue; }
+      assert.equal(ground.kind, { c: "city", r: "road", f: "field" }[segment[0]!], name);
+      if (segment[0] === "f") assert.equal(ports[ground.index], String(tile.fields[Number(segment[1])]!.ports), name);
+      else assert.equal(ground.index, Number(segment[1]), name);
+    }
+  }
+});
+
+const GAMES = globSync("data/replays/*.json").map((f) => JSON.parse(readFileSync(f, "utf8")) as GameRecord);
+
+test("published replays are real games: the engine reaches every recorded state", () => {
+  assert.ok(GAMES.length > 0);
+  for (const record of GAMES) {
+    assert.deepEqual(recordProblems(record), []);
+    assert.deepEqual(playGame(record.agents.map((a) => AGENTS.find((b) => b.name === a.name && b.version === a.version)!), record.seeds), record);
+    record.turns.forEach((turn, i) => {
+      const { game, tiles, meeples } = positionAt(record, i + 1);
+      const used = record.turns.slice(0, i + 1).reduce((n, t) => n + t.discarded.length + 1, 0);
+      assert.equal(stateHash(turnState(game, record.deck.length - used)), turn.stateHash, `turn ${i + 1}`);
+      assert.equal(tiles.length, i + 2);
+      assert.equal(meeples.length, game.supply.reduce((n, left) => n + 7 - left, 0));
+      game.supply.forEach((left, player) => assert.equal(meeples.filter((m) => m.player === player).length, 7 - left));
+    });
+  }
+});
+
+test("a growing board never changes what already stands, apart from scenery around meeples", () => {
+  const record = GAMES[0]!, full = new Set(layout(positionAt(record).tiles, [], 7).map((p) => JSON.stringify(p)));
+  for (const turn of [0, 1, 20, 50]) for (const p of layout(positionAt(record, turn).tiles, [], 7)) assert.ok(full.has(JSON.stringify(p)), `${p.model} after turn ${turn}`);
 });
