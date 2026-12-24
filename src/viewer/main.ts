@@ -353,7 +353,7 @@ else if (record) {
 resize();
 const wanted = live ? end() : query.has("turn") ? Number(query.get("turn")) || 0 : picture ? tiles.length - 1 : 0;
 for (const stop of query.get("via")?.split(",").map(Number) ?? []) goTo(stop, false); // For checking that the way to a turn does not matter.
-if (picture === "top") rig.setFlat(true);
+if (picture === "top" || !(picture || fixed)) { rig.setFlat(true); $("#above").setAttribute("aria-pressed", "true"); } // Games open from above, where they are easiest to follow.
 if (game) goTo(wanted, false); else { draw(); rig.fit(tiles, 0); }
 if (picture === "low") { rig.controls.target.y = 8; rig.camera.position.copy(direction(Number(query.get("from") ?? -52), 4)).multiplyScalar(330).add(rig.controls.target); rig.controls.update(); }
 if (query.has("arriving")) board.arrive(Number(query.get("arriving")));
