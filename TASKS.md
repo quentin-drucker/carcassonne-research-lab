@@ -4,7 +4,7 @@
 
 ## Now
 
-- [ ] 2.4 Small model kit. Show a few sample models for approval first, and match the browser colors to the style guide
+- [ ] 2.4 Small model kit: four samples built, waiting for a choice between the options in `prototypes/2026-12-model-samples/`
 
 ## Next
 

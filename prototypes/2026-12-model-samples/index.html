@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><title>Model samples</title><style>body{margin:0}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Draws a list of models on grass, with the light of the approved picture.
+import * as THREE from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const post = (d) => fetch("/result", { method: "POST", body: JSON.stringify(d) });
+addEventListener("error", (e) => post({ error: e.message }));
+addEventListener("unhandledrejection", (e) => post({ error: String(e.reason?.stack ?? e.reason) }));
+const shot = JSON.parse(new URLSearchParams(location.search).get("shot"));
+const [W, H] = shot.size ?? [1600, 1000];
+const renderer = new THREE.WebGPURenderer({ antialias: true });
+renderer.setPixelRatio(shot.sharp ?? 1); renderer.setSize(W, H);
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 2 ** -0.1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+await renderer.init(); document.body.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#ddd4c3");
+const angle = (azimuth, elevation) => { const [a, e] = [azimuth, elevation].map(THREE.MathUtils.degToRad); return new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)); };
+// Light values are linear, as in Blender. A sky of brightness b lights a surface like a hemisphere light of pi * b.
+scene.add(new THREE.HemisphereLight(new THREE.Color(0.72, 0.8, 0.92), new THREE.Color(0.42, 0.38, 0.27), Math.PI * 0.75));
+const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.93, 0.82), 3);
+sun.position.copy(angle(10, 44)).multiplyScalar(60); sun.castShadow = true;
+const reach = shot.reach ?? 6;
+Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 140 });
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun);
+
+const loader = new GLTFLoader(), size = 40;
+const canvas = document.createElement("canvas"); canvas.width = canvas.height = 4096;
+const c = canvas.getContext("2d"), k = 4096 / size; c.fillStyle = "#fff"; c.fillRect(0, 0, 4096, 4096);
+let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const spots = document.createElement("canvas"); spots.width = spots.height = 2048; const d = spots.getContext("2d");
+for (let i = 0; i < 5000; i++) { // Mottled grass, so the ground is not a flat color.
+  const r = 2 + random() ** 3 * 45; d.fillStyle = random() < 0.5 ? "rgba(70,80,30,.09)" : "rgba(255,240,170,.1)";
+  d.beginPath(); d.ellipse(random() * 2048, random() * 2048, r, r * 0.6, random() * 3, 0, 7); d.fill();
+}
+c.filter = "blur(8px)"; c.drawImage(spots, 0, 0, 4096, 4096); c.filter = "none";
+let triangles = 0;
+for (const [name, x, z, turn = 0, color] of shot.models) {
+  const model = (await loader.loadAsync(`/assets/models/${name}.glb`)).scene;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+    o.material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92, color: color ?? "#ffffff" });
+    o.castShadow = o.receiveShadow = true;
+    const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position);
+    for (const [blur, alpha] of [[0.45, 0.4], [0.12, 0.45]]) {
+      c.save(); c.filter = `blur(${blur * k}px)`; c.fillStyle = `rgba(40,25,10,${alpha})`; c.translate((x + size / 2) * k, (z + size / 2) * k); c.rotate((-turn * Math.PI) / 180);
+      if (/tower|tree/.test(name)) { c.beginPath(); c.arc(0, 0, (name.startsWith("tree") ? 0.42 : 0.5) * k, 0, 7); c.fill(); } else c.fillRect(b.min.x * k, b.min.z * k * (name.startsWith("house") ? 0.8 : 1), (b.max.x - b.min.x) * k, (b.max.z - b.min.z) * k * (name.startsWith("house") ? 0.8 : 1));
+      c.restore();
+    }
+  });
+  model.position.set(x, 0, z); model.rotation.y = (turn * Math.PI) / 180; scene.add(model);
+}
+const shade = new THREE.CanvasTexture(canvas); shade.colorSpace = THREE.SRGBColorSpace; shade.anisotropy = 8;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: shot.ground, map: shade, roughness: 1 }));
+ground.receiveShadow = true; scene.add(ground);
+const camera = new THREE.PerspectiveCamera(shot.lens ?? 16, W / H, 1, 400);
+const target = new THREE.Vector3(...(shot.target ?? [0, 0.7, 0]));
+camera.position.copy(angle(shot.azimuth ?? -52, shot.elevation ?? 37)).multiplyScalar(shot.distance).add(target); camera.lookAt(target);
+if (shot.live) { const o = new OrbitControls(camera, renderer.domElement); o.target.copy(target); renderer.setAnimationLoop(() => { o.update(); renderer.render(scene, camera); }); }
+else {
+  for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); renderer.render(scene, camera); }
+  await post({ triangles, picture: renderer.domElement.toDataURL("image/png") });
+}
+</script>
