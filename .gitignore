@@ -1,0 +1,12 @@
+node_modules/
+_site/
+.venv/
+__pycache__/
+*.log
+# mood references that are not ours to publish
+references/private/
+# raw experiment data: rebuilt from saved configurations
+results/raw/
+artifacts/*
+!artifacts/README.md
+!artifacts/.gitignore
