@@ -3,7 +3,7 @@ import * as THREE from "three/webgpu";
 import { TERRAIN } from "../design/tokens.ts";
 import { type Random, seededRandom } from "../engine/random.ts";
 import { tileType } from "../engine/tiles.ts";
-import { type Piece, type PlacedTile, type Point, TILE, cityShape, toBoard } from "./layout.ts";
+import { type Piece, type PlacedTile, type Point, TILE, cityShape, fieldSpots, roadLine, toBoard } from "./layout.ts";
 
 export interface Area { x: number; z: number; width: number; depth: number }
 
@@ -13,8 +13,7 @@ export function areaOf(tiles: readonly PlacedTile[]): Area {
   return { x, z, width: Math.max(...xs) + TILE / 2 - x, depth: Math.max(...zs) + TILE / 2 - z };
 }
 
-function layer(area: Area, scale: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const canvas = document.createElement("canvas");
+function layer(area: Area, scale: number, canvas = document.createElement("canvas")): [HTMLCanvasElement, CanvasRenderingContext2D] {
   canvas.width = area.width * scale; canvas.height = area.depth * scale;
   const c = canvas.getContext("2d")!;
   c.scale(scale, scale); c.translate(-area.x, -area.z);
@@ -87,15 +86,16 @@ function footprint(geometry: THREE.BufferGeometry, scale: number): HTMLCanvasEle
   return canvas;
 }
 
-const FLAT = new Set(["road", "road-bend", "crops", "tuft", "crossing"]);
+/** Models without contact shade. */
+export const FLAT = new Set(["road", "road-bend", "crops", "tuft", "crossing"]);
 /** How far beyond a tile its neighbors' models still shade it. */
-const REACH = 3;
+export const REACH = 3;
 
 /** Paints tiles one at a time. The pattern depends only on the place on the board, so neighbors always match. */
-export function groundPainter(models: ReadonlyMap<string, THREE.BufferGeometry>, scale: number): (tile: PlacedTile, pieces: readonly Piece[]) => THREE.CanvasTexture {
+export function groundPainter(models: ReadonlyMap<string, THREE.BufferGeometry>, scale: number): (tile: PlacedTile, pieces: readonly Piece[], onto?: THREE.CanvasTexture) => THREE.CanvasTexture {
   const grass = grassSheet(scale), paving = pavingSheet(scale), outlines = new Map<string, HTMLCanvasElement>();
-  return (t, pieces) => {
-    const area = areaOf([t]), [canvas, c] = layer(area, scale);
+  return (t, pieces, onto) => {
+    const area = areaOf([t]), [canvas, c] = layer(area, scale, onto?.image as HTMLCanvasElement | undefined);
     const wrap = (v: number) => ((v % REPEAT) + REPEAT) % REPEAT;
     const lay = (sheet: HTMLCanvasElement) => c.drawImage(sheet, (wrap(Math.round(t.x) * TILE) + EDGE) * scale, (wrap(Math.round(-t.y) * TILE) + EDGE) * scale, TILE * scale, TILE * scale, area.x, area.z, TILE, TILE);
     lay(grass);
@@ -114,8 +114,27 @@ export function groundPainter(models: ReadonlyMap<string, THREE.BufferGeometry>,
     c.globalCompositeOperation = "multiply";
     for (const [blur, alpha] of [[0.35, 0.6], [0.1, 0.6]] as const) { c.filter = `blur(${blur * scale}px)`; c.globalAlpha = alpha; c.drawImage(feet, around.x, around.z, around.width, around.depth); }
 
+    if (onto) { onto.needsUpdate = true; return onto; }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
     return texture;
   };
+}
+
+/** One city, road, field or monastery yard as a flat shape in one color, clear everywhere else. */
+export function featureMask(t: PlacedTile, segment: string, color: string): THREE.CanvasTexture {
+  const [canvas, c] = layer(areaOf([t]), 32), type = tileType(t.tile), n = Number(segment[1]);
+  const line = (sides: Parameters<typeof roadLine>[0]) => { c.lineWidth = 1.15; c.beginPath(); roadLine(sides).forEach((p) => c.lineTo(...toBoard(t, p))); c.stroke(); };
+  c.fillStyle = c.strokeStyle = color;
+  if (segment === "m") { c.beginPath(); c.ellipse(...toBoard(t, [0, 0.1]), 2.3, 2.1, 0, 0, 7); c.fill(); }
+  else if (segment[0] === "c") { trace(c, t, cityShape(type.cities[n]!.sides).rings); c.fill("evenodd"); }
+  else {
+    if (segment[0] === "r") line(type.roads[n]!.sides);
+    else for (const spot of fieldSpots(type, n)) { const [x, z] = toBoard(t, spot); c.fillRect(x - 0.2, z - 0.2, 0.4, 0.4); }
+    c.globalCompositeOperation = "destination-out"; // Grid spots are coarse, so walls and roads cut the exact edge.
+    for (const city of type.cities) { trace(c, t, cityShape(city.sides).rings); c.fill("evenodd"); }
+    if (segment[0] === "f") { type.roads.forEach((r) => line(r.sides)); if (type.monastery) { c.beginPath(); c.ellipse(...toBoard(t, [0, 0.1]), 2.3, 2.1, 0, 0, 7); c.fill(); } }
+  }
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }

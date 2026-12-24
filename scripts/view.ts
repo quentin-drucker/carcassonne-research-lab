@@ -1,6 +1,7 @@
 // Shows the 3D board in a browser. Node strips the types while serving, so there is no build step.
 //   node scripts/view.ts            serves http://localhost:5173/src/viewer/index.html
 //   node scripts/view.ts pictures [names]   saves all or some views to artifacts/diorama/ with headless Edge
+import { TABLES } from "../src/design/tokens.ts";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -8,7 +9,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 
-const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".json": "application/json", ".css": "text/css" };
+const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".json": "application/json", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff" };
 const PUBLIC = ["src", "assets", "data", "node_modules"];
 type Result = { image?: string; error?: string; triangles?: number; gpuMs?: number; buildMs?: number };
 let received: (r: Result) => void = () => {};
@@ -35,8 +36,17 @@ const page = `http://localhost:${(server.address() as { port: number }).port}/sr
 if (!pictures) console.log(page);
 else {
   const OUT = "artifacts/diorama"; mkdirSync(OUT, { recursive: true });
-  const shots: Record<string, string> = { default: "picture=default", close: "picture=close", top: "picture=top", "top-plain": "picture=top&scenery=off", "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top", weak: "picture=default&gpu=low-power",
-    game: "game=balanced-blocker&picture=default", "game-close": "game=balanced-blocker&picture=close", "game-top": "game=balanced-blocker&picture=top", "game-weak": "game=balanced-blocker&picture=default&gpu=low-power", "game-weak-sharp": "game=balanced-blocker&picture=default&gpu=low-power&sharp=1.6" };
+  const FULL = "game=balanced-blocker&turn=71";
+  const shots: Record<string, string> = {
+    default: "board=diorama&picture=default", close: "board=diorama&picture=close", top: "board=diorama&picture=top", "top-plain": "board=diorama&picture=top&scenery=off",
+    "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top",
+    game: `${FULL}&picture=default`, "game-close": `${FULL}&picture=close`, "game-top": `${FULL}&picture=top`, "game-weak": `${FULL}&picture=default&gpu=low-power`, "game-weak-most": `${FULL}&picture=default&gpu=low-power&sharp=1.323`, "game-weak-sharp": `${FULL}&picture=default&gpu=low-power&sharp=1.6`,
+    "game-low-fire": `${FULL}&picture=low&from=5`, "game-low-window": `${FULL}&picture=low&from=35`, "game-low": `${FULL}&picture=low`, "game-low-east": `${FULL}&picture=low&from=60`, "game-low-west": `${FULL}&picture=low&from=170`,
+    arriving: "turn=20&picture=default&arriving=0.4", "arriving-top": "turn=20&picture=top&arriving=0.4",
+    ...Object.fromEntries(Object.keys(TABLES).flatMap((t) => [[`table-${t}`, `turn=30&picture=default&table=${t}`], [`table-${t}-low`, `turn=30&picture=low&from=5&table=${t}`]])),
+    // The same turn reached directly, by steps from both sides, and from the end. The pictures must be identical.
+    jump: "turn=40&picture=default", walk: "turn=40&picture=default&via=36,37,38,39,41,43,42,41", back: "turn=40&picture=default&via=72,10",
+  };
   const wanted = process.argv.slice(3);
   for (const [name, query] of Object.entries(shots).filter(([n]) => !wanted.length || wanted.includes(n))) {
     const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", "--no-first-run", `--user-data-dir=${join(tmpdir(), `diorama-${name.includes("weak")}`)}`, "--window-size=1650,1100", "--enable-webgpu-developer-features",

@@ -4,13 +4,7 @@
 
 ## Now
 
-- [ ] 4.3 Camera controls, tile and feature selection
-- [ ] 4.4 Replay: play, step, jump, speed
-
-## Next
-
 - [ ] 4.5 The first public page, then Gate 4
-- [ ] Before Gate 4: a full board takes 17.2 ms per frame on the Intel chip at 2560 × 1600. The budget is 16.7 ms
 
 ## Later
 
@@ -21,6 +15,8 @@
 
 ## Done
 
+- 2026-12-23: 4.4 Replay: play, step, jump, speed. Every step is rebuilt from the start, and jumping draws the same picture as stepping
+- 2026-12-23: 4.3 Camera, tile and feature selection by mouse, touch and keyboard. Quentin chose the table (honey oak, joined boards) and the room. A full board takes 15 ms per frame on the Intel chip, with large windows drawn a little softer
 - 2026-12-23: 4.2 Full boards from recorded games. The engine rebuilds every position, and it matches all 71 recorded states
 - 2026-12-23: 4.1 All 24 tiles traced in every rotation, with a tested meeple spot for every city, road, field and monastery
 - 2026-12-23: **Gate 3** passed. Quentin approved the [first findings](docs/findings-1.md)

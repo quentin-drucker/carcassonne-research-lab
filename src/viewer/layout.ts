@@ -8,9 +8,10 @@ import { VIEW } from "../design/tokens.ts";
 export const TILE = 10;
 export type Point = readonly [x: number, z: number];
 export interface PlacedTile { tile: string; x: number; y: number; rotation: Rotation }
-export interface Meeple { x: number; z: number; player: number; lying?: boolean }
-/** `turn` is counterclockwise seen from above, in radians. `stretch` scales the model along its own x. */
-export interface Piece { model: string; x: number; z: number; turn: number; stretch: number; scenery: boolean }
+/** `segment` is the engine's number of the place it stands on, for boards that come from a game. */
+export interface Meeple { x: number; z: number; player: number; lying?: boolean; segment?: number }
+/** `tile` counts tiles in the order they were placed. `turn` is counterclockwise seen from above, in radians. `stretch` scales the model along its own x. */
+export interface Piece { model: string; tile: number; x: number; z: number; turn: number; stretch: number; scenery: boolean }
 
 const CORNER: Record<Side, Point> = { N: [-5, -5], E: [5, -5], S: [5, 5], W: [-5, 5] };
 const OUT: Record<Side, Point> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
@@ -92,13 +93,13 @@ export function toBoard(tile: PlacedTile, [x, z]: Point): Point {
 }
 
 /** All pieces of one tile, before scenery that would hide a meeple is taken away. */
-function tilePieces(placed: PlacedTile, seed: number): Piece[] {
+function tilePieces(placed: PlacedTile, seed: number, index = 0): Piece[] {
   const tile = tileType(placed.tile);
   const random = seededRandom(seed, `scenery ${placed.x} ${placed.y}`);
   const pieces: Piece[] = [];
   const put = (model: string, p: Point, turn = 0, stretch = 1, scenery = false) => {
     const [x, z] = toBoard(placed, p);
-    pieces.push({ model, x, z, turn: turn - (placed.rotation * Math.PI) / 2, stretch, scenery });
+    pieces.push({ model, tile: index, x, z, turn: turn - (placed.rotation * Math.PI) / 2, stretch, scenery });
   };
   const cities = tile.cities.map((c) => cityShape(c.sides));
   const roads = tile.roads.map((r) => roadLine(r.sides));
@@ -196,7 +197,7 @@ const PORT: readonly Point[] = [[-2.5, -4.9], [2.5, -4.9], [4.9, -2.5], [4.9, 2.
 const GRID = Array.from({ length: 50 }, (_, i) => i / 5 - 4.9);
 
 /** Every grid spot of one field: all that can be reached from its half-sides without crossing a wall or a road. */
-function fieldSpots(tile: TileType, field: number): Point[] {
+export function fieldSpots(tile: TileType, field: number): Point[] {
   const cities = tile.cities.map((c) => cityShape(c.sides).rings), roads = tile.roads.map((r) => roadLine(r.sides));
   const index = ([x, z]: Point) => Math.round((z + 4.9) * 5) * 50 + Math.round((x + 4.9) * 5);
   const reached = new Set<number>(), queue = tile.fields[field]!.ports.map((p) => index(PORT[p]!));
@@ -245,19 +246,37 @@ export function meepleSpot(placed: PlacedTile, segment: string, player: number):
 
 const within = (random: Random, reach: number): Point => [(random() * 2 - 1) * reach, (random() * 2 - 1) * reach];
 
-/** Every piece on the board. Neighboring tiles share the towers on their corners. */
-export function layout(tiles: readonly PlacedTile[], meeples: readonly Meeple[], seed: number): Piece[] {
+/** Every piece on the board, in the order the tiles were placed. Neighboring tiles share the towers on their corners. */
+export function layout(tiles: readonly PlacedTile[], seed: number): Piece[] {
   const towers = new Set<string>();
+  return tiles.flatMap((t, i) => tilePieces(t, seed, i)).filter((p) => {
+    if (p.model !== "tower") return true;
+    const key = `${Math.round(p.x * 10)},${Math.round(p.z * 10)}`;
+    return !towers.has(key) && towers.add(key);
+  });
+}
+
+/** The pieces that stand when only the first `count` tiles are placed, without scenery that would hide a meeple. */
+export function standing(pieces: readonly Piece[], count: number, meeples: readonly Meeple[]): Piece[] {
   const angle = (VIEW.camera.azimuth * Math.PI) / 180, toCamera: Point = [Math.cos(angle), -Math.sin(angle)];
   const hides = (p: Piece) => p.scenery && p.model !== "tuft" && meeples.some((m) => {
     const [dx, dz] = [p.x - m.x, p.z - m.z];
     const toward = dx * toCamera[0] + dz * toCamera[1], aside = Math.abs(dx * toCamera[1] - dz * toCamera[0]);
     return Math.hypot(dx, dz) < 1.65 || (toward > 0 && toward < 3.4 && aside < 1.5);
   });
-  return tiles.flatMap((t) => tilePieces(t, seed)).filter((p) => {
-    if (hides(p)) return false;
-    if (p.model !== "tower") return true;
-    const key = `${Math.round(p.x * 10)},${Math.round(p.z * 10)}`;
-    return !towers.has(key) && towers.add(key);
-  });
+  return pieces.filter((p) => p.tile < count && !hides(p));
+}
+
+/** Which city, road, field or monastery a spot on the board belongs to. Roads are a little wider than they look, so they are easy to hit. */
+export function segmentAt(placed: PlacedTile, [bx, bz]: Point): string {
+  const tile = tileType(placed.tile);
+  let p: Point = [bx - placed.x * TILE, bz + placed.y * TILE];
+  for (let i = 0; i < placed.rotation; i++) p = [p[1], -p[0]];
+  if (tile.monastery && Math.hypot(...p) < 2.3) return "m";
+  const city = tile.cities.findIndex((c) => inRings(cityShape(c.sides).rings, p));
+  if (city >= 0) return `c${city}`;
+  const nearest = (distances: number[]) => distances.indexOf(Math.min(...distances));
+  const roads = tile.roads.map((r) => toLine(p, roadLine(r.sides)));
+  if (Math.min(...roads) < 0.75) return `r${nearest(roads)}`;
+  return `f${nearest(tile.fields.map((_, i) => Math.min(...fieldSpots(tile, i).map((q) => distance(p, q)))))}`;
 }
