@@ -1,0 +1,47 @@
+{
+  "format": "run-manifest/1",
+  "id": "tournament-2",
+  "status": "final",
+  "question": "How strong is thinking ahead, and which of the expert's ideas is worth most?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "expert",
+      "version": 1
+    },
+    {
+      "name": "loner",
+      "version": 1
+    },
+    {
+      "name": "spender",
+      "version": 1
+    },
+    {
+      "name": "realist",
+      "version": 1
+    },
+    {
+      "name": "instinct",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2200000,
+    "count": 250
+  },
+  "codeCommit": "93b97231a6d06e58e75982db6a95800730e6391f",
+  "startedAt": "2026-12-24T05:51:26.891Z",
+  "files": [
+    {
+      "path": "raw/tournament-2.jsonl",
+      "sha256": "0644ef37820708fc66d8aaedb266d01ebb7f70a82c1ce1deb6e1c63e99ac99d2"
+    }
+  ]
+}

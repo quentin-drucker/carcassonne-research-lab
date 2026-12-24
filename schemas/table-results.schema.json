@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "table-results",
+  "definitions": {
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "estimate": {
+      "type": "object",
+      "required": [
+        "share",
+        "low",
+        "high"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "share": {
+          "$ref": "#/definitions/share"
+        },
+        "low": {
+          "$ref": "#/definitions/share"
+        },
+        "high": {
+          "$ref": "#/definitions/share"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "format",
+    "sources",
+    "duels",
+    "experts",
+    "simple"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "table-results/1"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "duels": {
+      "type": "object",
+      "required": [
+        "games",
+        "decks",
+        "agents",
+        "pairs",
+        "points"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "decks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "a",
+              "b",
+              "share",
+              "low",
+              "high"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "b": {
+                "type": "string"
+              },
+              "share": {
+                "$ref": "#/definitions/share"
+              },
+              "low": {
+                "$ref": "#/definitions/share"
+              },
+              "high": {
+                "$ref": "#/definitions/share"
+              }
+            }
+          }
+        },
+        "points": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "experts": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "players",
+          "decks",
+          "games",
+          "shares"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "players": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 5
+          },
+          "decks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "shares": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/definitions/estimate"
+            }
+          }
+        }
+      }
+    },
+    "simple": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "players",
+          "decks",
+          "games",
+          "shares"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "players": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 5
+          },
+          "decks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "shares": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/definitions/estimate"
+            }
+          }
+        }
+      }
+    }
+  }
+}

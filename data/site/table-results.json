@@ -1,0 +1,343 @@
+{
+ "format": "table-results/1",
+ "sources": [
+  "results/tables-3.json",
+  "results/tables-4.json",
+  "results/tables-5.json",
+  "results/tournament-2.json",
+  "results/master-2.json",
+  "results/experts-3.json",
+  "results/experts-4.json",
+  "results/experts-5.json"
+ ],
+ "duels": {
+  "games": 7800,
+  "decks": 250,
+  "agents": [
+   "expert",
+   "loner",
+   "spender",
+   "realist",
+   "instinct",
+   "balanced"
+  ],
+  "pairs": [
+   {
+    "a": "expert",
+    "b": "loner",
+    "share": 0.846,
+    "low": 0.815,
+    "high": 0.877
+   },
+   {
+    "a": "expert",
+    "b": "spender",
+    "share": 0.829,
+    "low": 0.79758,
+    "high": 0.86042
+   },
+   {
+    "a": "expert",
+    "b": "realist",
+    "share": 0.561,
+    "low": 0.51869,
+    "high": 0.60331
+   },
+   {
+    "a": "expert",
+    "b": "instinct",
+    "share": 0.886,
+    "low": 0.85965,
+    "high": 0.91235
+   },
+   {
+    "a": "expert",
+    "b": "balanced",
+    "share": 0.951,
+    "low": 0.93285,
+    "high": 0.96915
+   },
+   {
+    "a": "loner",
+    "b": "spender",
+    "share": 0.458,
+    "low": 0.41584,
+    "high": 0.50016
+   },
+   {
+    "a": "loner",
+    "b": "realist",
+    "share": 0.208,
+    "low": 0.17416,
+    "high": 0.24184
+   },
+   {
+    "a": "loner",
+    "b": "instinct",
+    "share": 0.495,
+    "low": 0.45433,
+    "high": 0.53567
+   },
+   {
+    "a": "loner",
+    "b": "balanced",
+    "share": 0.74,
+    "low": 0.70286,
+    "high": 0.77714
+   },
+   {
+    "a": "spender",
+    "b": "realist",
+    "share": 0.205,
+    "low": 0.17256,
+    "high": 0.23744
+   },
+   {
+    "a": "spender",
+    "b": "instinct",
+    "share": 0.6,
+    "low": 0.55899,
+    "high": 0.64101
+   },
+   {
+    "a": "spender",
+    "b": "balanced",
+    "share": 0.77,
+    "low": 0.73452,
+    "high": 0.80548
+   },
+   {
+    "a": "realist",
+    "b": "instinct",
+    "share": 0.83,
+    "low": 0.7988,
+    "high": 0.8612
+   },
+   {
+    "a": "realist",
+    "b": "balanced",
+    "share": 0.92,
+    "low": 0.8969,
+    "high": 0.9431
+   },
+   {
+    "a": "instinct",
+    "b": "balanced",
+    "share": 0.739,
+    "low": 0.70362,
+    "high": 0.77438
+   },
+   {
+    "a": "master",
+    "b": "expert",
+    "share": 0.65667,
+    "low": 0.6095,
+    "high": 0.70383
+   }
+  ],
+  "points": {
+   "expert": 112.38,
+   "loner": 115.51,
+   "spender": 93.62,
+   "realist": 109.26,
+   "instinct": 99.2,
+   "balanced": 90.2
+  }
+ },
+ "experts": [
+  {
+   "players": 3,
+   "decks": 150,
+   "games": 4500,
+   "shares": {
+    "expert": {
+     "share": 0.59852,
+     "low": 0.58108,
+     "high": 0.61596
+    },
+    "loner": {
+     "share": 0.31142,
+     "low": 0.29455,
+     "high": 0.32829
+    },
+    "spender": {
+     "share": 0.37901,
+     "low": 0.36401,
+     "high": 0.39401
+    },
+    "instinct": {
+     "share": 0.26259,
+     "low": 0.24552,
+     "high": 0.27966
+    },
+    "balanced": {
+     "share": 0.11512,
+     "low": 0.10362,
+     "high": 0.12663
+    }
+   }
+  },
+  {
+   "players": 4,
+   "decks": 200,
+   "games": 4000,
+   "shares": {
+    "expert": {
+     "share": 0.4168,
+     "low": 0.40086,
+     "high": 0.43273
+    },
+    "loner": {
+     "share": 0.26083,
+     "low": 0.24738,
+     "high": 0.27428
+    },
+    "spender": {
+     "share": 0.30909,
+     "low": 0.29272,
+     "high": 0.32545
+    },
+    "instinct": {
+     "share": 0.19362,
+     "low": 0.18117,
+     "high": 0.20607
+    },
+    "balanced": {
+     "share": 0.06966,
+     "low": 0.06087,
+     "high": 0.07845
+    }
+   }
+  },
+  {
+   "players": 5,
+   "decks": 600,
+   "games": 3000,
+   "shares": {
+    "expert": {
+     "share": 0.32322,
+     "low": 0.30707,
+     "high": 0.33938
+    },
+    "loner": {
+     "share": 0.22161,
+     "low": 0.20749,
+     "high": 0.23574
+    },
+    "spender": {
+     "share": 0.27611,
+     "low": 0.26082,
+     "high": 0.2914
+    },
+    "instinct": {
+     "share": 0.16,
+     "low": 0.14834,
+     "high": 0.17166
+    },
+    "balanced": {
+     "share": 0.01906,
+     "low": 0.01453,
+     "high": 0.02358
+    }
+   }
+  }
+ ],
+ "simple": [
+  {
+   "players": 3,
+   "decks": 3000,
+   "games": 90000,
+   "shares": {
+    "greedy": {
+     "share": 0.2584,
+     "low": 0.25485,
+     "high": 0.26196
+    },
+    "saver": {
+     "share": 0.14309,
+     "low": 0.13995,
+     "high": 0.14622
+    },
+    "builder": {
+     "share": 0.39822,
+     "low": 0.39422,
+     "high": 0.40222
+    },
+    "blocker": {
+     "share": 0.38606,
+     "low": 0.38207,
+     "high": 0.39006
+    },
+    "balanced": {
+     "share": 0.48089,
+     "low": 0.47669,
+     "high": 0.48509
+    }
+   }
+  },
+  {
+   "players": 4,
+   "decks": 4000,
+   "games": 80000,
+   "shares": {
+    "greedy": {
+     "share": 0.25535,
+     "low": 0.25212,
+     "high": 0.25859
+    },
+    "saver": {
+     "share": 0.05163,
+     "low": 0.04992,
+     "high": 0.05334
+    },
+    "builder": {
+     "share": 0.3621,
+     "low": 0.35853,
+     "high": 0.36566
+    },
+    "blocker": {
+     "share": 0.34653,
+     "low": 0.34299,
+     "high": 0.35007
+    },
+    "balanced": {
+     "share": 0.23438,
+     "low": 0.2312,
+     "high": 0.23757
+    }
+   }
+  },
+  {
+   "players": 5,
+   "decks": 10000,
+   "games": 50000,
+   "shares": {
+    "greedy": {
+     "share": 0.24565,
+     "low": 0.24202,
+     "high": 0.24927
+    },
+    "saver": {
+     "share": 0.01699,
+     "low": 0.0159,
+     "high": 0.01807
+    },
+    "builder": {
+     "share": 0.33518,
+     "low": 0.33125,
+     "high": 0.33911
+    },
+    "blocker": {
+     "share": 0.30975,
+     "low": 0.30591,
+     "high": 0.31359
+    },
+    "balanced": {
+     "share": 0.09244,
+     "low": 0.09004,
+     "high": 0.09484
+    }
+   }
+  }
+ ]
+}

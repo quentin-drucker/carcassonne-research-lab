@@ -1,0 +1,31 @@
+{
+  "format": "run-manifest/1",
+  "id": "master-2",
+  "status": "final",
+  "question": "Does more thinking make a stronger player?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "master",
+      "version": 1
+    },
+    {
+      "name": "expert",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2240000,
+    "count": 150
+  },
+  "codeCommit": "93b97231a6d06e58e75982db6a95800730e6391f",
+  "startedAt": "2026-12-24T05:46:30.550Z",
+  "files": [
+    {
+      "path": "raw/master-2.jsonl",
+      "sha256": "a53d717c248ee2784a3515af6e591628688c484930c899eb31cc5d7e641992e5"
+    }
+  ]
+}

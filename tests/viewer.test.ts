@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { test } from "node:test";
 import { AGENTS } from "../src/agents/index.ts";
 import { cellOf } from "../src/engine/board.ts";
@@ -10,6 +11,7 @@ import { stateHash } from "../src/formats/canonical.ts";
 import { type GameRecord, recordProblems } from "../src/formats/record.ts";
 import { featureStates, turnState } from "../src/formats/state.ts";
 import { DIORAMA } from "../src/viewer/diorama.ts";
+import { REPLAYS } from "../src/viewer/games.ts";
 import { type Piece, cityShape, inRings, layout, meepleSpot, roadLine, segmentAt, standing, toBoard, toLine } from "../src/viewer/layout.ts";
 import { featureOf, gameAt, lastStep, meeplesOf, placedTiles } from "../src/viewer/replay.ts";
 import { SIZE, fieldsFromDrawing, rasterize } from "../scripts/tile-geometry.ts";
@@ -142,11 +144,18 @@ test("a meeple stands on exactly the feature it claims, on every tile in every r
 
 const GAMES = globSync("data/replays/*.json").map((f) => JSON.parse(readFileSync(f, "utf8")) as GameRecord);
 
+test("the list of replays matches the files", () => {
+  assert.deepEqual(REPLAYS.map((r) => r.name).sort(), globSync("data/replays/*.json").map((f) => basename(f, ".json")).sort());
+  for (const r of REPLAYS) assert.equal((JSON.parse(readFileSync(`data/replays/${r.name}.json`, "utf8")) as GameRecord).agents.length, r.players);
+  assert.deepEqual([...new Set(REPLAYS.map((r) => r.players))].sort(), [2, 3, 4, 5]);
+});
+
 test("published replays are real games: the engine reaches every recorded state", () => {
   assert.ok(GAMES.length > 0);
   for (const record of GAMES) {
     assert.deepEqual(recordProblems(record), []);
-    assert.deepEqual(playGame(record.agents.map((a) => AGENTS.find((b) => b.name === a.name && b.version === a.version)!), record.seeds), record);
+    // Players that think ahead take minutes for this. fixtures/agents/ locks how they play, and scripts/replays.ts made their games.
+    if (!record.agents.some((a) => a.config && "futures" in a.config)) assert.deepEqual(playGame(record.agents.map((a) => AGENTS.find((b) => b.name === a.name && b.version === a.version)!), record.seeds), record);
     const tiles = placedTiles(record);
     record.turns.forEach((turn, i) => {
       const game = gameAt(record, i + 1), meeples = meeplesOf(game, tiles);

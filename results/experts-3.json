@@ -1,0 +1,43 @@
+{
+  "format": "run-manifest/1",
+  "id": "experts-3",
+  "status": "final",
+  "question": "Do the same players do well at a table of 3?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "expert",
+      "version": 1
+    },
+    {
+      "name": "loner",
+      "version": 1
+    },
+    {
+      "name": "spender",
+      "version": 1
+    },
+    {
+      "name": "instinct",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 3,
+  "tileSeeds": {
+    "first": 2210000,
+    "count": 150
+  },
+  "codeCommit": "93b97231a6d06e58e75982db6a95800730e6391f",
+  "startedAt": "2026-12-24T06:17:41.462Z",
+  "files": [
+    {
+      "path": "raw/experts-3.jsonl",
+      "sha256": "b64a46a13a21d5c98231f34b0b6573c9d28039b54d0cb4d0ef616e465a8952f5"
+    }
+  ]
+}

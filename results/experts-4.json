@@ -1,0 +1,43 @@
+{
+  "format": "run-manifest/1",
+  "id": "experts-4",
+  "status": "final",
+  "question": "Do the same players do well at a table of 4?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "expert",
+      "version": 1
+    },
+    {
+      "name": "loner",
+      "version": 1
+    },
+    {
+      "name": "spender",
+      "version": 1
+    },
+    {
+      "name": "instinct",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 4,
+  "tileSeeds": {
+    "first": 2220000,
+    "count": 200
+  },
+  "codeCommit": "93b97231a6d06e58e75982db6a95800730e6391f",
+  "startedAt": "2026-12-24T06:35:29.251Z",
+  "files": [
+    {
+      "path": "raw/experts-4.jsonl",
+      "sha256": "e23e0114b0594d4c1dba199f0e34e71a7b726de3a4edf4cc3cee4068cee3c34e"
+    }
+  ]
+}

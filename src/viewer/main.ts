@@ -10,6 +10,7 @@ import { xOf, yOf } from "../engine/board.ts";
 import { type Rotation, TILES, segments } from "../engine/tiles.ts";
 import { Rig } from "./camera.ts";
 import { ALL_TILES, DIORAMA } from "./diorama.ts";
+import { REPLAYS } from "./games.ts";
 import { tilePicture } from "./ground.ts";
 import { TILE } from "./layout.ts";
 import { type Feature, type Played, featureOf, gameAt, lastStep, meeplesOf, placedTiles } from "./replay.ts";
@@ -34,7 +35,7 @@ const OPPONENTS: Record<string, string> = { master: "Thinks ahead, longest", exp
 const SAVED = "carcassonne-live-game";
 const live = !fixed && query.has("play");
 let table = live ? restore(localStorage.getItem(SAVED)) : null;
-let record: Played | null = fixed ? null : live ? (table?.record ?? { agents: [], turns: [] }) : await (await fetch(new URL(`../../data/replays/${encodeURIComponent(query.get("game") ?? "balanced-blocker")}.json`, import.meta.url))).json();
+let record: Played | null = fixed ? null : live ? (table?.record ?? { agents: [], turns: [] }) : await (await fetch(new URL(`../../data/replays/${encodeURIComponent(query.get("game") ?? REPLAYS[0]!.name)}.json`, import.meta.url))).json();
 let tiles = fixed ? fixed.tiles : placedTiles(record!);
 /** The last step to go to. Final scoring only exists once a live game is over. */
 const end = () => !record ? 0 : !live ? lastStep(record) : table && table.tile === null ? lastStep(record) : record.turns.length;
@@ -330,8 +331,12 @@ function setup(panel: HTMLElement, again: boolean): void {
 if (live) document.title = "Play, Carcassonne Research Lab";
 if (live) $("#title").textContent = "Play";
 else if (record) {
-  document.title = `${nameOf(0)} against ${nameOf(1)}, Carcassonne Research Lab`;
-  $("#title").textContent = record.agents.map((_, p) => nameOf(p)).join(" against ");
+  const names = record.agents.map((_, p) => nameOf(p)), heading = names.length === 2 ? names.join(" against ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  document.title = `${heading}, Carcassonne Research Lab`; $("#title").textContent = heading;
+  const list = $<HTMLSelectElement>("#game"); $("#games").hidden = false;
+  list.innerHTML = REPLAYS.map((r) => `<option value="${r.name}">${r.players} players: ${r.label}</option>`).join("");
+  list.value = query.get("game") ?? REPLAYS[0]!.name;
+  list.onchange = () => { location.search = `?game=${list.value}`; };
 }
 resize();
 const wanted = live ? end() : query.has("turn") ? Number(query.get("turn")) || 0 : picture ? tiles.length - 1 : 0;

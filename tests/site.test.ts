@@ -5,6 +5,7 @@ import { join, posix } from "node:path";
 import { test } from "node:test";
 import { Ajv } from "ajv";
 import results from "../data/site/first-results.json" with { type: "json" };
+import tables from "../data/site/table-results.json" with { type: "json" };
 import { buildSite } from "../scripts/site.ts";
 import { level, turnsOf, winShare } from "../src/site/pages.ts";
 
@@ -14,6 +15,15 @@ test("the result data has the documented shape", () => {
   assert.ok(check(results), JSON.stringify(check.errors));
   for (const { share, low, high } of [...results.tournament.pairs, ...results.seats.flatMap((r) => r.seats)]) assert.ok(low <= share && share <= high);
   for (const r of results.seats) assert.ok(Math.abs(r.seats.reduce((n, s) => n + s.share, 0) - 1) < 1e-3, `${r.agent} ${r.players}: shares add up to 1`);
+});
+
+test("the results of bigger tables have the documented shape", () => {
+  const check = new Ajv({ strict: false }).compile(JSON.parse(readFileSync("schemas/table-results.schema.json", "utf8")));
+  assert.ok(check(tables), JSON.stringify(check.errors));
+  for (const { players, shares } of [...tables.experts, ...tables.simple]) {
+    const all = Object.values(shares); for (const { share, low, high } of all) assert.ok(low <= share && share <= high);
+    assert.ok(Math.abs(all.reduce((n, s) => n + s.share, 0) - all.length / players) < 1e-3, `${players} players: everyone sits equally often, so the shares add up to ${all.length} / ${players}`);
+  }
 });
 
 test("a pairing read from either side adds up to 1", () => {

@@ -65,6 +65,8 @@ aside section + section { border-top: 1px solid var(--line); padding-top: 16px }
 #yours legend { padding: 0; margin-bottom: 4px }
 #yours .hand { display: flex; align-items: center; gap: 12px }
 #yours canvas { width: 88px; height: 88px; border-radius: 6px; flex: none }
+#games select { width: 100%; text-overflow: ellipsis }
+aside [hidden] + section { border: 0; padding-top: 0 }
 .choices { display: flex; flex-wrap: wrap; gap: 4px }
 .choices button { display: flex; align-items: center; gap: 6px }
 .choices svg { width: 20px; height: 20px }

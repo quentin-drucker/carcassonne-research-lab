@@ -1,0 +1,43 @@
+{
+  "format": "run-manifest/1",
+  "id": "tables-3",
+  "status": "final",
+  "question": "R9: how do the five strategies do at a mixed table of 3?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "saver",
+      "version": 1
+    },
+    {
+      "name": "builder",
+      "version": 1
+    },
+    {
+      "name": "blocker",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 3,
+  "tileSeeds": {
+    "first": 2100000,
+    "count": 3000
+  },
+  "codeCommit": "dfdd67359b90d788bef1bc8ee87060658aaf412c",
+  "startedAt": "2026-12-24T05:19:37.647Z",
+  "files": [
+    {
+      "path": "raw/tables-3.jsonl",
+      "sha256": "cb9b3f43586185e96eb90365af2c12c7e6ffe1327211b5f196e171700ae7563b"
+    }
+  ]
+}
