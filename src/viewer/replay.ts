@@ -3,18 +3,21 @@ import { cellOf } from "../engine/board.ts";
 import { Game, NO_MEEPLE } from "../engine/game.ts";
 import type { Kind } from "../engine/landscape.ts";
 import { type Rotation, START_TILE, TILES } from "../engine/tiles.ts";
-import type { GameRecord } from "../formats/record.ts";
+import type { Turn } from "../formats/record.ts";
 import { type Meeple, type PlacedTile, meepleSpot } from "./layout.ts";
 
+/** The part of a game record that the board needs. A live game has no more than this. */
+export interface Played { agents: { name: string; version: number }[]; turns: Omit<Turn, "stateHash">[] }
+
 /** The starting tile and then the tile of every turn. */
-export const placedTiles = (record: GameRecord): PlacedTile[] =>
+export const placedTiles = (record: Played): PlacedTile[] =>
   [{ tile: START_TILE, x: 0, y: 0, rotation: 0 }, ...record.turns.map(({ tile, x, y, rotation }) => ({ tile, x, y, rotation: rotation as Rotation }))];
 
 /** The last step of a replay: one for every turn and one for final scoring. */
-export const lastStep = (record: GameRecord) => record.turns.length + 1;
+export const lastStep = (record: Played) => record.turns.length + 1;
 
 /** The game after this many steps. It is always played from the start, so jumping and stepping cannot differ. */
-export function gameAt(record: GameRecord, step: number): Game {
+export function gameAt(record: Played, step: number): Game {
   const game = new Game(record.agents.length), { land } = game;
   record.turns.slice(0, step).forEach(({ tile, x, y, rotation, meeple }, i) => {
     game.place(TILES.findIndex((t) => t.id === tile), cellOf(x, y), rotation);
