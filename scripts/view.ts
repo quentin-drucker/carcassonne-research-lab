@@ -42,10 +42,10 @@ else {
     "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top",
     game: `${FULL}&picture=default`, "game-close": `${FULL}&picture=close`, "game-top": `${FULL}&picture=top`, "game-weak": `${FULL}&picture=default&gpu=low-power`, "game-weak-most": `${FULL}&picture=default&gpu=low-power&sharp=1.323`, "game-weak-sharp": `${FULL}&picture=default&gpu=low-power&sharp=1.6`,
     "game-low-fire": `${FULL}&picture=low&from=5`, "game-low-window": `${FULL}&picture=low&from=35`, "game-low": `${FULL}&picture=low`, "game-low-east": `${FULL}&picture=low&from=60`, "game-low-west": `${FULL}&picture=low&from=170`,
-    arriving: "turn=20&picture=default&arriving=0.4", "arriving-top": "turn=20&picture=top&arriving=0.4",
-    ...Object.fromEntries(Object.keys(TABLES).flatMap((t) => [[`table-${t}`, `turn=30&picture=default&table=${t}`], [`table-${t}-low`, `turn=30&picture=low&from=5&table=${t}`]])),
+    arriving: "game=balanced-blocker&turn=20&picture=default&arriving=0.4", "arriving-top": "game=balanced-blocker&turn=20&picture=top&arriving=0.4",
+    ...Object.fromEntries(Object.keys(TABLES).flatMap((t) => [[`table-${t}`, `game=balanced-blocker&turn=30&picture=default&table=${t}`], [`table-${t}-low`, `game=balanced-blocker&turn=30&picture=low&from=5&table=${t}`]])),
     // The same turn reached directly, by steps from both sides, and from the end. The pictures must be identical.
-    jump: "turn=40&picture=default", walk: "turn=40&picture=default&via=36,37,38,39,41,43,42,41", back: "turn=40&picture=default&via=72,10",
+    jump: "game=balanced-blocker&turn=40&picture=default", walk: "game=balanced-blocker&turn=40&picture=default&via=36,37,38,39,41,43,42,41", back: "game=balanced-blocker&turn=40&picture=default&via=72,10",
   };
   const wanted = process.argv.slice(3);
   for (const [name, query] of Object.entries(shots).filter(([n]) => !wanted.length || wanted.includes(n))) {
