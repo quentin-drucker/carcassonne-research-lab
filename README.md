@@ -26,4 +26,4 @@ npm run gate
 
 ## Notice
 
-This is an independent, unofficial research project. It is not affiliated with or endorsed by the game's designer or publishers. All artwork here is original. The code is under the [MIT License](LICENSE).
+This is an independent, unofficial research project. It is not affiliated with or endorsed by the game's designer or publishers. All artwork here is original.
