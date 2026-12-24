@@ -483,6 +483,52 @@ def gate(name="gate", seed=31):
     return m
 
 
+def keep(name="keep", seed=61):
+    """Marks a city with a pennant: a square keep with four turrets and a banner. About 2 wide."""
+    m = Model(name, seed); w, h, r = 1.2, 1.75, 0.27; n = 12
+    masonry(m, w, w, h, course=0.15, wide=0.25)
+    m.box((0, 0, h), (w + 0.08, w + 0.08, 0.07), m.vary("stone", 0.05), 0, 0.02, 0, bottom=True)
+    for mid, right, _ in sides(w, w):
+        for x in (-0.2, 0.2):
+            window(m, mid + right * x + UP * 1.15, right, 0.13, 0.24)
+            m.box(mid + right * x + UP * (h + 0.06) - right.cross(UP) * 0.06, (0.22, 0.22, 0.2), m.vary("stone", 0.1), 0, 0.026, 0.005)
+    arch(m, Vector((0, -w / 2, 0)), X, 0.34, 0.58, 0.075, rgb("timber", 1.15))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            c = Vector((sx * w / 2, sy * w / 2, 0)); top = h + 0.38; ring = lambda k, z: c + Vector((r * math.cos(k * 2 * math.pi / n), r * math.sin(k * 2 * math.pi / n), z))
+            for k in range(n): m.face([ring(k, 0), ring(k + 1, 0), ring(k + 1, top), ring(k, top)], rgb("stone", 0.5))
+            courses(m, lambda d, z: (c + Vector((r * math.cos(d / r), r * math.sin(d / r), z)), Vector((-math.sin(d / r), math.cos(d / r), 0))), 2 * math.pi * r, top, 0.16, 0.18, spread=(0.9, 1.1), proud=(0.02, 0.035))
+            cone_roof(m, c + UP * top, 0.38, 0.66, 11)
+    m.box((0, 0, h), (0.06, 0.06, 1.5), rgb("timber", 1.2), 0, 0.012)
+    wave = [Vector((0.03 + k * 0.12, 0.05 * math.sin(k * 1.3), 0)) for k in range(7)]
+    for k, (a, b) in enumerate(zip(wave, wave[1:])):  # Banner, visible from both sides.
+        cut = lambda j: 0.1 * max(0, j - 4) / 2
+        q = [a + UP * (h + 0.98 + cut(k)), b + UP * (h + 0.98 + cut(k + 1)), b + UP * (h + 1.46 - cut(k + 1)), a + UP * (h + 1.46 - cut(k))]
+        color = rgb("roofDark", 1.25 + 0.25 * math.cos(k * 1.3)); m.face(q, color); m.face([p + Vector((0, 0.012, 0)) for p in q[::-1]], color)
+    return m
+
+
+def crossing(name="crossing", seed=67):
+    """A round dirt square with a roofed well, where roads end. 2 wide."""
+    m = Model(name, seed); n = 36; rings = [(0.0, 0.05, 1.04), (0.5, 0.05, 1.0), (0.85, 0.047, 0.98), (1.0, 0.004, 0.82)]
+    for (r0, z0, l0), (r1, z1, l1) in zip(rings, rings[1:]):
+        for k in range(n):
+            P = lambda q, z, j: Vector((q * math.cos(j * 2 * math.pi / n), q * math.sin(j * 2 * math.pi / n), z))
+            q = [P(r0, z0, k), P(r1, z1, k), P(r1, z1, k + 1), P(r0, z0, k + 1)]
+            m.face(q[1:] if r0 == 0 else q, m.vary("road", 0.05) * ((l0 + l1) / 2), [UP] * (3 if r0 == 0 else 4))
+    r = 0.25
+    for z in range(3):
+        for k in range(9):
+            a = (k + z % 2 / 2) * 2 * math.pi / 9
+            m.box((r * math.cos(a), r * math.sin(a), 0.04 + z * 0.1), (0.1, 0.165, 0.092), m.vary("stone", 0.13) * 1.12, a, 0.022, 0.004)
+    m.face([Vector((0.2 * math.cos(k * math.pi / 6), 0.2 * math.sin(k * math.pi / 6), 0.25)) for k in range(12)], rgb("#2c4a52", 0.7))
+    for s in (-1, 1): m.box((s * 0.3, 0, 0.04), (0.06, 0.06, 0.72), m.vary("timber", 0.1) * 1.4, 0, 0.012)
+    m.box((0, 0, 0.6), (0.6, 0.05, 0.05), m.vary("timber", 0.1) * 1.4, 0, 0.012, bottom=True)
+    m.box((0.02, 0, 0.4), (0.09, 0.09, 0.09), m.vary("timber", 0.1) * 1.1, 0.3, 0.015, bottom=True)
+    roof(m, 0.62, 0.36, 0.74, 0.26, 0.06, 0.08)
+    return m
+
+
 # --- roads and fences --------------------------------------------------------------------------------------------------
 def road(name, bend, seed):
     """A dirt road 0.8 wide from a tile's edge: straight to the middle (5 long, along x), or a quarter bend of radius 5."""
@@ -586,6 +632,29 @@ def hedge(name="hedge", seed=37):
     return m
 
 
+def blades(m, at, count, spread, height, names, light=1.3):
+    for _ in range(count):
+        a = m.r.uniform(0, 6.28); p = at + Vector((m.r.uniform(-spread, spread), m.r.uniform(-spread, spread), 0)); h = height * m.r.uniform(0.7, 1.25)
+        side = Vector((math.cos(a), math.sin(a), 0)) * h * 0.13; tip = p + UP * h + Vector((m.r.uniform(-1, 1), m.r.uniform(-1, 1), 0)) * h * 0.35
+        color = m.vary(m.r.choice(names), 0.12) * light
+        for q in ([p - side, p + side, tip], [p + side, p - side, tip]): m.face(q, color, [UP] * 3)
+
+
+def tuft(name="tuft", seed=71):
+    m = Model(name, seed); blades(m, Vector(), 7, 0.045, 0.13, ("grassLight", "treeLight", "grass"), 1.05); return m
+
+
+def crops(name="crops", seed=73):
+    """A small plowed plot, 2.4 by 1.6, with rows of grain and greens along x."""
+    m = Model(name, seed); w, d, rows = 2.4, 1.6, 8
+    m.box((0, 0, -0.02), (w, d, 0.05), rgb("soil", 0.95), 0, 0.02)
+    for k in range(rows):
+        y = -d / 2 + (k + 0.5) * d / rows
+        m.box((0, y, 0.02), (w - 0.1, 0.11, 0.045), m.vary("soil", 0.08) * 1.15, 0, 0.03)
+        for i in range(26): blades(m, Vector((-w / 2 + 0.1 + i * (w - 0.2) / 25, y, 0.06)), 3, 0.03, 0.2 if k % 2 else 0.12, ("crop",) if k % 2 else ("tree", "treeLight"), 1.35)
+    return m
+
+
 # --- meeple ------------------------------------------------------------------------------------------------------------
 def meeple(name="meeple", seed=2):
     """White, so the viewer can tint it with a player's color."""
@@ -629,7 +698,8 @@ KIT = {
     "wall-1": lambda: wall("wall-1", 3), "wall-2": lambda: wall("wall-2", 5), "tower": tower, "gate": gate,
     "house": house, "cottage": cottage, "monastery": monastery,
     "road": lambda: road("road", False, 51), "road-bend": lambda: road("road-bend", True, 52), "fence": fence,
-    "tree": tree, "tree-tall": tree_tall, "tree-small": tree_small, "bush": bush, "hedge": hedge, "meeple": meeple,
+    "tree": tree, "tree-tall": tree_tall, "tree-small": tree_small, "bush": bush, "hedge": hedge,
+    "keep": keep, "crossing": crossing, "crops": crops, "tuft": tuft, "meeple": meeple,
 }
 for key, build in KIT.items():
     if ONLY == "all" or key in ONLY.split(","): build().save(*((0.35, 0.5) if key == "meeple" else (0.62, 0.55)))

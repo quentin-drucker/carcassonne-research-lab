@@ -1,0 +1,49 @@
+// Shows the 3D board in a browser. Node strips the types while serving, so there is no build step.
+//   node scripts/view.ts            serves http://localhost:5173/src/viewer/index.html
+//   node scripts/view.ts pictures [names]   saves all or some views to artifacts/diorama/ with headless Edge
+import { spawn } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { stripTypeScriptTypes } from "node:module";
+import { tmpdir } from "node:os";
+import { extname, join, normalize, sep } from "node:path";
+
+const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".json": "application/json", ".css": "text/css" };
+const PUBLIC = ["src", "assets", "data", "node_modules"];
+type Result = { image?: string; error?: string; triangles?: number; gpuMs?: number };
+let received: (r: Result) => void = () => {};
+const pictures = process.argv[2] === "pictures";
+
+const server = createServer((request, response) => {
+  if (request.method === "POST" && pictures) {
+    const parts: Buffer[] = [];
+    request.on("data", (d) => parts.push(d)).on("end", () => { response.end(); received(JSON.parse(Buffer.concat(parts).toString())); });
+    return;
+  }
+  if (request.url === "/") { response.writeHead(302, { location: "/src/viewer/index.html" }).end(); return; }
+  try {
+    const path = normalize(decodeURIComponent(new URL(request.url!, "http://localhost").pathname)).slice(1);
+    if (!PUBLIC.includes(path.split(sep)[0]!)) throw new Error("not public");
+    const file = readFileSync(path);
+    response.setHeader("content-type", TYPES[extname(path)] ?? "application/octet-stream");
+    response.end(extname(path) === ".ts" ? stripTypeScriptTypes(file.toString()) : file);
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise<void>((done) => server.listen(pictures ? 0 : 5173, "127.0.0.1", done));
+const page = `http://localhost:${(server.address() as { port: number }).port}/src/viewer/index.html`;
+
+if (!pictures) console.log(page);
+else {
+  const OUT = "artifacts/diorama"; mkdirSync(OUT, { recursive: true });
+  const shots: Record<string, string> = { default: "picture=default", close: "picture=close", top: "picture=top", "top-plain": "picture=top&scenery=off", "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top", weak: "picture=default&gpu=low-power" };
+  const wanted = process.argv.slice(3);
+  for (const [name, query] of Object.entries(shots).filter(([n]) => !wanted.length || wanted.includes(n))) {
+    const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", "--no-first-run", `--user-data-dir=${join(tmpdir(), `diorama-${name === "weak"}`)}`, "--window-size=1650,1100", "--enable-webgpu-developer-features",
+      name === "weak" ? "--force_low_power_gpu" : "--force_high_performance_gpu", `${page}?${query}`], { stdio: "ignore" });
+    const result = await Promise.race([new Promise<Result>((r) => (received = r)), new Promise<Result>((r) => setTimeout(r, 20000, { error: "no answer in 20 s" }))]);
+    edge.kill();
+    if (result.image) writeFileSync(`${OUT}/${name}.png`, Buffer.from(result.image.split(",")[1]!, "base64"));
+    console.log(name, result.error ?? `${result.triangles} triangles, ${result.gpuMs?.toFixed(2)} ms`);
+  }
+  process.exit();
+}

@@ -15,6 +15,7 @@
     "boundaries": "node scripts/check-boundaries.ts",
     "locks": "node scripts/locks.ts check",
     "lock": "node scripts/locks.ts write",
+    "view": "node scripts/view.ts",
     "tile-sheet": "node scripts/tile-sheet.ts",
     "style-guide": "node scripts/style-guide.ts"
   },

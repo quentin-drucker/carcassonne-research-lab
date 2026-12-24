@@ -1,0 +1,4 @@
+{
+  "version": "0.0.1",
+  "configurations": [{ "name": "board", "runtimeExecutable": "node", "runtimeArgs": ["scripts/view.ts"], "port": 5173 }]
+}

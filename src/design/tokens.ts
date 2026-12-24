@@ -104,7 +104,9 @@ export const MOTION = { control: 120, panel: 200, tile: 350 };
 /** Degrees. Azimuth is where the camera or sun stands: 0 east, 90 north. The field of view is vertical. */
 export const VIEW = {
   camera: { azimuth: -52, elevation: 37, fieldOfView: 16 },
-  sun: { azimuth: 10, elevation: 44, color: "#ffeed1" },
+  sun: { azimuth: 10, elevation: 44, color: "#fff7e9", strength: 3 },
+  sky: { above: "#dde7f6", below: "#ada68e", strength: 2.36 },
+  exposure: 0.93,
 };
 
 /** One theme as CSS custom properties. */
