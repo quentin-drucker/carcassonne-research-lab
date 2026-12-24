@@ -39,6 +39,7 @@ A research platform that simulates Carcassonne to find out what makes strategies
 - Never edit a reference game, pinned hash or approved screenshot just to make a check pass.
 - The Python checker is written from the rules spec alone. Do not show its author the engine code.
 - Behavior changes come with tests. Run them before calling work done.
+- Quentin decides how 3D models look. Show rendered options, or a sample of a new kind of model, and wait for a go-ahead before building more in that style.
 - Ask before large restructures, new dependencies, or deleting files.
 
 ## Keeping the knowledge base true

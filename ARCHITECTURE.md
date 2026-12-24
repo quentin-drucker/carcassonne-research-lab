@@ -14,12 +14,14 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/engine/game.ts` | Turns, meeples, majorities, scoring during and after the game, and win shares. Exact undo of whole turns, half turns and final scoring |
 | `src/engine/random.ts` | Seeded random streams that do not affect each other |
 | `src/formats/` | Record consistency checks, the standard turn state and its hash |
+| `src/design/` | Every color, type size, gap, icon and player emblem. Shown in `docs/style-guide.html`, which `npm run style-guide` generates |
 | `oracle/` | A second implementation of the rules in Python, written only from the rules spec. `python oracle/check.py FILE.jsonl` replays recorded games and reports every difference |
 | `scripts/random-games.ts` | Plays complete random games and has the Python checker replay them, in parallel |
 | `scripts/speed.ts` | Full random games per second on one core. Part of the gate, which fails below 100,000 turns per second |
 | `scripts/gate.ts` | Runs all checks in parallel |
 | `scripts/check-boundaries.ts` | Module import rules, and raw colors kept out of everything except `src/design` |
 | `scripts/locks.ts` | Checksums of finished files |
+| `scripts/color-math.ts` | Contrast, and color differences with and without color blindness |
 | `scripts/tile-geometry.ts` | Works out fields from drawn cities and roads, as an independent check of the catalog |
 | `scripts/tile-sheet.ts` | Draws `docs/tile-sheet.svg` |
 

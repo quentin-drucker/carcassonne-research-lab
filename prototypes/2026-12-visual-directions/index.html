@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Three visual directions</title>
+<style>
+body{margin:0;background:#f2ebdd;color:#292f2b;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:24px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:0}p{margin:4px 0 12px;max-width:75ch}
+nav{position:sticky;top:0;background:#f2ebdd;padding:12px 0;display:flex;gap:8px;z-index:1}
+button{font:inherit;padding:6px 14px;border:1px solid #405b40;border-radius:6px;background:none;color:#292f2b;cursor:pointer}
+button[aria-pressed=true]{background:#405b40;color:#f2ebdd}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+img{width:100%;display:block;border-radius:6px}
+</style>
+<main>
+<h1>Three visual directions</h1>
+<p>The same nine tiles, camera and meeples each time. The models are rough, so judge the materials, shapes and colors, not the finish. Click a picture to open it full size.</p>
+<nav aria-label="View"><button data-v="default" aria-pressed="true">Default view</button><button data-v="close" aria-pressed="false">Close up</button><button data-v="top" aria-pressed="false">From above</button></nav>
+<div class="looks">
+<section><a href="images/painted-default.jpg"><img data-s="painted" src="images/painted-default.jpg" alt="Painted model board"></a><h2>A. Painted model</h2><p>A hobbyist's hand-painted diorama: rough stone, timber-framed houses, tufted grass, mixed trees. Richest and closest to your mockup. The busiest to read, and the most work to build.</p></section>
+<section><a href="images/carved-default.jpg"><img data-s="carved" src="images/carved-default.jpg" alt="Carved wood board"></a><h2>B. Carved wood</h2><p>An architect's presentation model: pale wood and plaster, with color only on roofs and trees. The clearest for roads, walls and overlays. Fields lose their green, so it feels less like countryside.</p></section>
+<section><a href="images/clay-default.jpg"><img data-s="clay" src="images/clay-default.jpg" alt="Soft clay board"></a><h2>C. Soft clay</h2><p>Hand-shaped clay: chunky walls, rounded trees, few large houses. Friendly and readable when small. The most toy-like, so the furthest from a serious research tool.</p></section>
+</div></main>
+<script>
+document.querySelector("nav").onclick=e=>{const v=e.target.dataset.v;if(!v)return;
+document.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===e.target));
+document.querySelectorAll("img").forEach(i=>i.parentElement.href=i.src=`images/${i.dataset.s}-${v}.jpg`)}
+</script></html>

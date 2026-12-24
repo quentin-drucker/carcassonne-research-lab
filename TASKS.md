@@ -4,11 +4,11 @@
 
 ## Now
 
-- [ ] 2.1 Choose a visual direction
+- [ ] 2.2 Style guide: waiting for approval
 
 ## Next
 
-- [ ] 2.2 Style guide and design values, once a direction is chosen
+- [ ] 2.3 Renderer test: baked against live shading, chosen by frame times and screenshots
 
 ## Later
 
@@ -18,6 +18,7 @@
 
 ## Done
 
+- 2026-12-23: 2.1 Look A, the painted model, chosen from three rendered directions
 - 2026-12-23: **Gate 1** passed. Codex reviewed the engine: six findings fixed, two carried to Phase 3. 10,000 games agree again, and the engine is locked
 - 2026-12-23: 1.7 Speed: 1.17 million random turns per second on one core. The gate enforces 100,000
 - 2026-12-23: 1.6 The independent Python checker agrees on every turn and final score of 10,000 random games
