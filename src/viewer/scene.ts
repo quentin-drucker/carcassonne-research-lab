@@ -3,7 +3,7 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PLAYERS, TERRAIN, THEMES, type TableKind, VIEW } from "../design/tokens.ts";
 import { segments, tileType } from "../engine/tiles.ts";
-import { type Area, FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
+import { type Area, FLAT, REACH, areaOf, featureMask, groundPainter, tilePicture } from "./ground.ts";
 import { type Room, furnish } from "./room.ts";
 import { type Meeple, type Piece, type PlacedTile, TILE, layout, segmentAt, standing } from "./layout.ts";
 
@@ -51,6 +51,8 @@ export interface BoardScene {
   use(tiles: readonly PlacedTile[]): void;
   /** Marks free places on the table, and spots for a meeple as see-through figures. The chosen one is solid. */
   offer(places: readonly { x: number; y: number }[], spots: readonly Meeple[], chosen: number | null, color: string): void;
+  /** Shows a move that nobody has made: the framed tile and its meeple, seen through, on a free place. */
+  suggest(move: { tile: PlacedTile; meeple: Meeple | null } | null, color?: string): void;
   /** What is offered under a ray, or null. */
   pickOffer(ray: THREE.Raycaster): Offer | null;
   /** Shows the first `count` tiles. The result depends only on the view, not on what was shown before. */
@@ -281,7 +283,20 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
     return ((hits.find((h) => "segment" in h.object.userData) ?? hits[0])?.object.userData as Offer | undefined) ?? null;
   };
 
+  const hint = new THREE.Group(), hintFrame = edge.clone(); hintFrame.visible = true; hint.visible = false; scene.add(hint);
+  const hintPaint = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.72, depthWrite: false });
+  function suggest(move: { tile: PlacedTile; meeple: Meeple | null } | null, color?: string): void {
+    hintPaint.map?.dispose(); hint.clear(); hint.visible = move !== null;
+    if (!move) return;
+    const map = new THREE.CanvasTexture(tilePicture(move.tile.tile, move.tile.rotation)), mesh = new THREE.Mesh(sheet, hintPaint);
+    map.colorSpace = THREE.SRGBColorSpace; hintPaint.map = map; hintPaint.needsUpdate = true; edgePaint.color.set(color!);
+    mesh.position.set(move.tile.x * TILE, 0.02, -move.tile.y * TILE); mesh.renderOrder = 1;
+    hintFrame.position.set(mesh.position.x, 0, mesh.position.z);
+    hint.add(mesh, hintFrame);
+    if (move.meeple) hint.add(figure(move.meeple, cloth[move.meeple.player]!, now.flat));
+  }
+
   const triangles = () => kinds.reduce((n, { mesh }) => n + (mesh.geometry.getIndex()!.count / 3) * mesh.count, 0);
   use(first);
-  return { scene, use, offer, pickOffer, show, arrive, turn, room, frame, highlight, pick, triangles };
+  return { scene, use, offer, suggest, pickOffer, show, arrive, turn, room, frame, highlight, pick, triangles };
 }

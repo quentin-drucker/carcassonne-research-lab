@@ -55,6 +55,17 @@ What the trials on pilot decks showed (win shares with 95% intervals; the real t
 
 **A meeple's worth follows the turns you have left.** In [three- to five-player games](analysis-plan-2.md), `balanced@1` fell from the best to one of the worst. With 5 players everyone has about 14 turns, so meeples rarely run out and saving them costs points. With worth tied to turns left, one setting does well at every table size tried.
 
+## Advice for a real game
+
+The "Real game" page asks the same search for the best moves (`src/evaluation/advice.ts`). The best three candidates stay in to the end, so they are compared over the same futures. "Points weaker" is the average difference in position value after those futures, not a certain loss.
+
+| Setting | What it changes |
+|---|---|
+| Thinking | Quick: 8 moves, 4 futures at first, like the expert. Master: 16 and 8. Deep: 24 and 24 |
+| Opponents, meeples, unfinished features | The weight of that idea: 0, as tuned, or 1.6 times as much |
+
+At the master setting it plays about as well as `master@1`: it won 47.2% ± 6.1 of 160 games on 80 pilot decks. The other weights are for trying out styles. Only the tuned ones were chosen because they win. With the last tile, tests compare the advice with every legal move. Before that it is an estimate, and no proof that a move is the best.
+
 ## Limits
 
 - The weights of the first six (5 points per meeple, 1 for promises, 1 for the opponent) and the chance of finishing a feature were chosen by judgment. They are not tuned. "Saving meeples barely helps" is therefore a statement about this weight, not about saving meeples.

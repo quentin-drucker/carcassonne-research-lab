@@ -27,10 +27,10 @@ export async function buildSite(out: string): Promise<void> {
     build({ ...shared, entryPoints: ["src/site/site.css"], outdir: out, assetNames: "fonts/[name]" }),
     build({ ...shared, stdin: { contents: ["alegreya/latin-500", "alegreya-sans/latin-400", "alegreya-sans/latin-700"].map((f) => `@import "@fontsource/${f}.css";`).join("") + '@import "./replay.css";', loader: "css", resolveDir: "src/viewer" }, outfile: `${out}/app/viewer/replay.css`, assetNames: "../../fonts/[name]" }),
     // Two folders deep, like the source, because the viewer finds models and games relative to its own file.
-    build({ ...shared, entryPoints: ["main", "thinker", "follow", "reader", "forecaster"].map((f) => `src/viewer/${f}.ts`), outdir: `${out}/app/viewer`, format: "esm", target: "es2022" }),
+    build({ ...shared, entryPoints: ["main", "thinker", "follow", "reader", "forecaster", "adviser"].map((f) => `src/viewer/${f}.ts`), outdir: `${out}/app/viewer`, format: "esm", target: "es2022" }),
   ]);
   // esbuild leaves the address of a background script as it is, so it still names the source file.
-  for (const [page, worker] of [["main", "thinker"], ["follow", "reader"], ["follow", "forecaster"]]) {
+  for (const [page, worker] of [["main", "thinker"], ["follow", "reader"], ["follow", "forecaster"], ["follow", "adviser"]]) {
     const file = `${out}/app/viewer/${page}.js`, script = readFileSync(file, "utf8");
     if (script.split(`./${worker}.ts`).length !== 2) throw new Error(`${page}.js should name ./${worker}.ts once`);
     writeFileSync(file, script.replace(`./${worker}.ts`, `./${worker}.js`));

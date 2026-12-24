@@ -2,7 +2,7 @@ import { instinct, lookahead } from "./lookahead.ts";
 import type { Judgment } from "./judgment.ts";
 
 /** Tuned by self-play on tuning decks (docs/agents.md). */
-const TUNED: Judgment = { promise: 1.1, gap: 14.5, place: 7, meeple: 8.5, further: 0.87, back: 0.47, field: 0.37, rival: 1 };
+export const TUNED: Judgment = { promise: 1.1, gap: 14.5, place: 7, meeple: 8.5, further: 0.87, back: 0.47, field: 0.37, rival: 1 };
 const THINKING = { moves: 8, futures: 4, turns: 6 };
 
 /** The tuned judgment, looking six turns ahead. */

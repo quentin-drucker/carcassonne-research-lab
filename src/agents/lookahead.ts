@@ -12,6 +12,8 @@ export interface Search {
   futures: number;
   /** Turns played in each future, by all players together. */
   turns: number;
+  /** For advice: the best few stay in to the end, for at least four rounds, so their values come from the same futures and can be compared. */
+  finalists?: number;
 }
 
 /** Calls `visit` with every legal turn and its value right after it. */
@@ -74,7 +76,7 @@ export function think(position: Position, w: Judgment, search: Search, random: R
   const bag = unseen.flatMap((n, type) => Array<number>(n).fill(type));
   let field = rankedMoves(position, w, random).slice(0, search.moves).map(({ move, value }) => ({ move, value, sum: 0, futures: 0 }));
   if (field.length === 1 || !bag.length) return field;
-  const out: typeof field = [];
+  const out: typeof field = [], { finalists = 1 } = search;
   for (let futures = search.futures; field.length > 1; futures *= 2) {
     for (let i = 0; i < futures; i++) {
       // Every candidate meets the same tiles and the same chance decisions, so they differ only by the move.
@@ -87,7 +89,8 @@ export function think(position: Position, w: Judgment, search: Search, random: R
     }
     for (const c of field) c.value = c.sum / c.futures;
     field.sort((a, b) => b.value - a.value);
-    out.unshift(...field.splice(Math.ceil(field.length / 2)));
+    if (field.length <= finalists && futures >= 8 * search.futures) break;
+    out.unshift(...field.splice(Math.max(finalists, Math.ceil(field.length / 2))));
   }
   return [...field, ...out];
 }
