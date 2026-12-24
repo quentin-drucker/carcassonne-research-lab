@@ -59,7 +59,7 @@ const rig = new Rig(canvas, record ? 45 : 0, redraw);
 let step = -1, scenery = query.get("scenery") !== "off", selected: { tile: number; segment: string } | null = null;
 let game = record && record.agents.length ? gameAt(record, 0) : null;
 let trial: { cell: number; rotation: Rotation; claim: number; spots: Spot[] } | null = null, thinker: Worker | null = null; // Your tile while you try it, and the computer player.
-let drop: { start: number; length: number } | null = null;
+let drop: { start: number; length: number; quarters?: number } | null = null; // The newest tile falling into place, or turning by this many quarters.
 const count = () => (game ? Math.min(step, record!.turns.length) + 1 : tiles.length);
 
 function draw(): void {
@@ -146,9 +146,10 @@ function frame(): void {
   rig.update(); // Before the next turn starts a new move, or a slow device would never finish one.
   if (playing && now >= due) { due = now + 1000 / speed(); goTo(step + 1); if (step === end()) play(false); }
   if (drop) {
-    const t = Math.min(1, (now - drop.start) / drop.length);
+    const { quarters } = drop, t = Math.min(1, (now - drop.start) / drop.length);
     if (t === 1) drop = null;
-    board.arrive(t); redraw();
+    if (quarters) board.turn(t, quarters); else board.arrive(t);
+    redraw();
   }
   if (stale) { stale = false; render(); } // An unchanged picture costs nothing.
 }
@@ -199,7 +200,9 @@ function listen(): void {
 
   document.addEventListener("keydown", (e) => {
     const on = e.target as HTMLElement;
-    if (e.ctrlKey || e.metaKey || e.altKey || on.matches("input, select")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (trial && /^r$/i.test(e.key)) { e.preventDefault(); if (!e.repeat) turnTile(); return; } // Also right after using the speed menu.
+    if (on.matches("input, select")) return;
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (e.key === " " && !on.matches("button")) play(!playing);
     else if (e.key === "Escape") choose(null);
@@ -243,6 +246,16 @@ function tryAt(cell: number, rotation: Rotation = table!.places().get(cell)![0]!
   choose(null); board.use([...tiles, tile]); draw(); offer(); controls(); rig.reveal(tile.x * TILE, -tile.y * TILE);
 }
 
+/** Turns the tile you are trying to the next way that fits. */
+function turnTile(): void {
+  const turns = trial && yourTurn() ? table!.places().get(trial.cell)! : [];
+  if (turns.length < 2) return;
+  const from = trial!.rotation, to = turns[(turns.indexOf(from) + 1) % turns.length]!;
+  tryAt(trial!.cell, to);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  drop = { start: performance.now(), length: MOTION.tile / speed(), quarters: (to - from + 4) % 4 }; board.turn(0, drop.quarters!);
+}
+
 function claim(segment: number): void { trial!.claim = trial!.claim === segment ? NO_MEEPLE : segment; offer(); controls(); }
 
 function playMove(move: Move, yours: boolean): void {
@@ -283,13 +296,13 @@ function controls(): void {
   const spot = (m: Spot) => { const kind = segmentAt(m.segment)[0] as keyof typeof PLACES, [name, path] = PLACES[kind], n = (names.get(name) ?? 0) + 1, many = trial!.spots.filter((s) => segmentAt(s.segment)[0] === kind).length > 1; names.set(name, n); return `<button data-key="s${m.segment}" data-spot="${m.segment}" aria-pressed="${trial!.claim === m.segment}">${icon(path)}${name}${many ? ` ${n}` : ""}</button>`; };
   panel.innerHTML = `<h2>Your turn, ${plural(table.tilesLeft, "tile")} left after this one</h2>
     <div class="hand"><p>${trial ? "Turn the tile, add a meeple if you like, then place it." : `Choose one of ${plural(places.length, "marked place")} on the board.`}</p></div>
-    <div class="choices"><button data-key="next">${trial ? "Next place" : "First place"}</button><button data-key="turn" ${turns.length < 2 ? "disabled" : ""}>Turn tile</button></div>
+    <div class="choices"><button data-key="next">${trial ? "Next place" : "First place"}</button><button data-key="turn" aria-keyshortcuts="R" ${turns.length < 2 ? "disabled" : ""}>Turn tile (R)</button></div>
     ${trial ? `<fieldset><legend>Meeple</legend><div class="choices"><button data-key="none" data-spot="${NO_MEEPLE}" aria-pressed="${trial.claim === NO_MEEPLE}">None</button>${trial.spots.map(spot).join("")}</div></fieldset><button class="main" data-key="place">Place tile</button>` : ""}
     <button class="quiet" data-key="quit">New game</button>`;
   panel.querySelector(".hand")!.prepend(tilePicture(TILES[table.tile]!.id, trial?.rotation ?? 0));
   const on = (key: string, act: () => void) => { const b = panel.querySelector<HTMLButtonElement>(`[data-key="${key}"]`); if (b) b.onclick = act; };
   on("next", () => tryAt(places[(places.findIndex(([c]) => c === trial?.cell) + 1) % places.length]![0]));
-  on("turn", () => tryAt(trial!.cell, turns[(turns.indexOf(trial!.rotation) + 1) % turns.length]!));
+  on("turn", turnTile);
   on("place", () => { const { cell, rotation, claim: segment } = trial!; playMove({ cell, rotation, claim: segment }, true); });
   on("quit", () => setup(panel, true));
   for (const b of panel.querySelectorAll<HTMLButtonElement>("[data-spot]")) b.onclick = () => { trial!.claim = Number(b.dataset.spot); offer(); controls(); };

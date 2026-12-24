@@ -57,6 +57,8 @@ export interface BoardScene {
   show(view: View): void;
   /** Lets the newest tile come down and fade in, from 0 (above the board and clear) to 1 (in place). */
   arrive(progress: number): void;
+  /** Turns the newest tile clockwise into place: 0 is these many quarter turns before it, 1 is there. */
+  turn(progress: number, quarters: number): void;
   /** Missing on a plain surface. Call its `follow` before drawing. */
   room: Room | undefined;
   /** Frames one tile in a color, or none. */
@@ -170,9 +172,9 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
   let solid: (() => void) | null = null;
   const settle = () => { solid?.(); solid = null; };
 
-  function arrive(progress: number): void {
+  /** Takes the newest tile off the shared meshes, so it can move by itself until settle(). */
+  function loosen(): THREE.Mesh {
     const newest = now.count - 1, t = tiles[newest]!, { mesh: ground, top } = grounds[newest]!;
-    if (progress >= 1) { settle(); edgePaint.opacity = 1; edge.position.y = 0; drawShadows(); return; }
     if (!solid) {
       const folk = (people.children as THREE.Mesh[]).filter((m) => Math.round(m.userData.x / TILE) === t.x && Math.round(-m.userData.z / TILE) === t.y), height = folk.map((m) => m.position.y);
       const full = kinds.map((k) => k.mesh.count);
@@ -183,12 +185,28 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
       thin.top.map = top.map; thin.top.needsUpdate = true; ground.material = [thin.side, thin.side, thin.top, thin.side, thin.side, thin.side];
       folk.forEach((m) => { m.material = thin.cloth[m.userData.player]!; m.userData = { ...m.userData, base: m.position.y }; });
       solid = () => {
-        arriving.clear(); arriving.position.y = 0; ground.material = [side, side, top, side, side, side]; ground.position.y = 0;
+        arriving.clear(); arriving.position.set(0, 0, 0); arriving.rotation.y = ground.rotation.y = 0; ground.material = [side, side, top, side, side, side]; ground.position.y = 0;
+        for (const o of offers.children) o.visible = true;
         kinds.forEach((k, i) => { k.mesh.count = full[i]!; k.mesh.visible = full[i]! > 0; });
         folk.forEach((m, i) => { m.material = cloth[m.userData.player]!; m.position.y = height[i]!; });
       };
     }
-    const height = DROP * (1 - progress) ** 2;
+    return ground;
+  }
+
+  function turn(progress: number, quarters: number): void {
+    if (progress >= 1) { settle(); drawShadows(); return; }
+    const ground = loosen(), { x, z } = ground.position, angle = (quarters * Math.PI / 2) * (1 - progress * progress * (3 - 2 * progress)), height = 1.5 * Math.sin(Math.PI * progress); // Lifted, so its corners clear the neighbors.
+    ground.rotation.y = arriving.rotation.y = angle; ground.position.y = height;
+    arriving.position.set(x - x * Math.cos(angle) - z * Math.sin(angle), height, z + x * Math.sin(angle) - z * Math.cos(angle)); // Around the middle of the tile.
+    for (const m of [thin.paint, thin.side, thin.top, ...thin.cloth]) m.opacity = 1;
+    for (const o of offers.children) if ("segment" in o.userData) o.visible = false; // Meeple spots come back when the tile lies still.
+    sun.shadow.needsUpdate = false;
+  }
+
+  function arrive(progress: number): void {
+    if (progress >= 1) { settle(); edgePaint.opacity = 1; edge.position.y = 0; drawShadows(); return; }
+    const ground = loosen(), height = DROP * (1 - progress) ** 2;
     arriving.position.y = ground.position.y = edge.position.y = height;
     for (const m of people.children) if (m.userData.base !== undefined) m.position.y = m.userData.base + height;
     for (const m of [thin.paint, thin.side, thin.top, ...thin.cloth, edgePaint]) m.opacity = progress;
@@ -256,5 +274,5 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
 
   const triangles = () => kinds.reduce((n, { mesh }) => n + (mesh.geometry.getIndex()!.count / 3) * mesh.count, 0);
   use(first);
-  return { scene, use, offer, pickOffer, show, arrive, room, frame, highlight, pick, triangles };
+  return { scene, use, offer, pickOffer, show, arrive, turn, room, frame, highlight, pick, triangles };
 }
