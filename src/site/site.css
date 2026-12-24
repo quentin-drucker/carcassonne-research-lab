@@ -34,7 +34,7 @@ section { margin-top: 48px }
 
 main > h1 { padding-top: 32px; margin-bottom: 12px }
 .lead { max-width: 60ch }
-.players { margin: 0; max-width: 760px }
+.players { margin: 0 0 24px; max-width: 760px }
 .players div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line) }
 .players dt { font-weight: 700 } .players dd { margin: 0 }
 .note, caption, details { color: var(--muted-text) }

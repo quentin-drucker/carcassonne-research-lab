@@ -14,6 +14,7 @@ DOCUMENT = ROOT / "docs/findings-2.md"
 PAGE = ROOT / "data/site/table-results.json"
 SIMPLE = {3: "tables-3", 4: "tables-4", 5: "tables-5"}
 EXPERTS = {3: "experts-3", 4: "experts-4", 5: "experts-5"}
+RATIO = "Wins per 100 of expert"
 RUNS = [*SIMPLE.values(), "tournament-2", "master-2", *EXPERTS.values()]
 
 
@@ -37,7 +38,7 @@ def mixed(runs, name, tests, versus):
     order = sorted(names, key=lambda n: -fmean(fmean(share[n, k]) * k for k in runs))
     corrected = dict(zip(share, stats.holm([stats.p_value(s, 1 / k) for (_, k), s in share.items()]))) if tests else {}
     def cell(n, k):
-        mean, low, high = stats.interval(share[n, k], 0, 1); p = f", p {chance(corrected[n, k])}".replace("p <", "p <") if tests else ""
+        mean, low, high = stats.interval(share[n, k], 0, 1); p = f", p {chance(corrected[n, k])}" if tests else ""
         return f"{percent(mean)} ({between(low, high)}{p})"
     head = ["Player", *(f"{k} players, equal share {percent(1 / k)}" for k in runs)]
     rows = [[f"**{n}**", *(cell(n, k) for k in runs)] for n in order]
@@ -72,8 +73,14 @@ def duels():
             "duels-points": table(["Player", "Average points against the other five"], score)}
 
 
+def ratio():
+    """Wins of each player for every 100 wins of expert, at the same tables."""
+    data = {k: load(run) for k, run in EXPERTS.items()}; mean = lambda k, n: fmean(wins(data[k][1], data[k][0].index(n)))
+    return {"experts-ratio": table([RATIO, *(f"{k} players" for k in data)], [[n, *(f"{100 * mean(k, n) / mean(k, 'expert'):.0f}" for k in data)] for n in ("spender", "loner", "instinct", "balanced")])}
+
+
 def everything():
-    return {**duels(), **mixed(EXPERTS, "experts", False, [("expert", "instinct"), ("expert", "loner"), ("expert", "spender")]), **mixed(SIMPLE, "simple", True, [("builder", "blocker")])}
+    return {**duels(), **ratio(), **mixed(EXPERTS, "experts", False, [("expert", "instinct"), ("expert", "loner"), ("expert", "spender")]), **mixed(SIMPLE, "simple", True, [("builder", "blocker")])}
 
 
 def page():
@@ -83,7 +90,7 @@ def page():
     names, decks = load("tournament-2"); masters, extra = load("master-2")
     pairs = [{"a": names[a], "b": names[b], **part(stats.head_to_head(decks, a, b))} for a, b in combinations(range(len(names)), 2)]
     pairs.append({"a": "master", "b": "expert", **part(stats.head_to_head(extra, masters.index("master"), masters.index("expert")))})
-    return {"format": "table-results/1", "sources": [f"results/{r}.json" for r in RUNS], "duels": {"games": sum(map(len, decks)) + sum(map(len, extra)), "decks": len(decks), "pairs": pairs}, "experts": sizes(EXPERTS), "simple": sizes(SIMPLE)}
+    return {"format": "table-results/1", "sources": [f"results/{r}.json" for r in RUNS], "duels": {"games": sum(map(len, decks)) + sum(map(len, extra)), "decks": len(decks), "agents": names, "pairs": pairs, "points": {n: round(points(decks, e), 2) for e, n in enumerate(names)}}, "experts": sizes(EXPERTS), "simple": sizes(SIMPLE)}
 
 
 if __name__ == "__main__":

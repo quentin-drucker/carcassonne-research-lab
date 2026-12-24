@@ -4,8 +4,6 @@
 
 ## Now
 
-- [ ] Results and replays for 3 to 5 players, by [analysis plan 2](docs/analysis-plan-2.md)
-- [ ] 6.1 to 6.3 (pulled forward at Quentin's request): players that think ahead, tested by [analysis plan 3](docs/analysis-plan-3.md)
 - [ ] Gate 4: Quentin reviews the site, then the repository and the site go public
 
 ## Later
@@ -17,6 +15,7 @@
 
 ## Done
 
+- 2026-12-23: Steps 6.1 to 6.3, players that think ahead, and results and replays for 2 to 5 players: [findings 2](docs/findings-2.md). 156 games replayed identically and passed the independent checker
 - 2026-12-23: Play against 1 to 4 computer players on the 3D board, with mouse, touch or buttons. The game is saved in the browser, and a finished one can be replayed. Played to the end against master; phone layout checked at an emulated 375 × 812
 - 2026-12-23: 4.5 Site with overview, results and replay, 6.1 MB in all. Checked at desktop and phone sizes. Its numbers are tested against the findings report and the raw games
 - 2026-12-23: 4.4 Replay: play, step, jump, speed. Every step is rebuilt from the start, and jumping draws the same picture as stepping

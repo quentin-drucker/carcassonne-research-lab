@@ -1,6 +1,8 @@
-// The reading pages of the site as HTML. Every measured number comes from data/site/first-results.json.
+// The reading pages of the site as HTML. Every measured number comes from the two files in data/site/.
 import results from "../../data/site/first-results.json" with { type: "json" };
+import tables from "../../data/site/table-results.json" with { type: "json" };
 import { THEMES, cssVariables } from "../design/tokens.ts";
+import { sizeChart } from "./sizes.ts";
 
 const { tournament, seats } = results;
 const REPOSITORY = "https://github.com/quentin-drucker/carcassonne-research-lab";
@@ -11,16 +13,23 @@ const percent = (share: number, digits = 0) => `${(100 * share).toFixed(digits)}
 const range = (low: number, high: number) => `${(Math.floor(1000 * low) / 10).toFixed(1)}% to ${(Math.ceil(1000 * high) / 10).toFixed(1)}%`;
 const count = (n: number) => n.toLocaleString("en-US");
 
-/** How often `a` beats `b`. */
-export function winShare(a: string, b: string): { share: number; low: number; high: number } {
-  const same = tournament.pairs.find((p) => p.a === a && p.b === b);
+/** How often `a` beats `b`, among the simple players or in another tournament. */
+export function winShare(a: string, b: string, pairs = tournament.pairs): { share: number; low: number; high: number } {
+  const same = pairs.find((p) => p.a === a && p.b === b);
   if (same) return same;
-  const other = tournament.pairs.find((p) => p.a === b && p.b === a)!;
+  const other = pairs.find((p) => p.a === b && p.b === a)!;
   return { share: 1 - other.share, low: 1 - other.high, high: 1 - other.low };
 }
 const firstSeat = (agent: string, players: number) => seats.find((r) => r.agent === agent && r.players === players)!.seats[0]!;
 const strategies = tournament.agents.filter((a) => a !== "random");
-const games = tournament.games + seats.reduce((n, r) => n + r.games, 0);
+const { duels } = tables;
+const duel = (a: string, b: string) => winShare(a, b, duels.pairs);
+const total = (rows: readonly { games: number }[]) => rows.reduce((n, r) => n + r.games, 0);
+const thinkingGames = duels.games + total(tables.experts), games = tournament.games + total(seats) + total(tables.simple) + thinkingGames;
+/** Share of wins at a table of a given size. */
+const at = (rows: typeof tables.simple | typeof tables.experts, players: number, name: string) => (rows.find((r) => r.players === players)!.shares as Record<string, { share: number }>)[name]!.share;
+const thinkers = [...duels.agents].sort((a, b) => strength(b) - strength(a));
+function strength(a: string): number { return duels.agents.reduce((n, b) => n + (a === b ? 0 : duel(a, b).share), 0); }
 
 const IDEAS: Record<string, string> = {
   balanced: "Greedy with all three additions below, for itself and against its opponent",
@@ -28,6 +37,12 @@ const IDEAS: Record<string, string> = {
   builder: "Greedy, but it also values what its unfinished cities and monasteries may still bring",
   saver: "Greedy, but it also values every meeple it still has in hand",
   greedy: "Takes the move with the most points right now",
+  master: "The expert with twice as many moves and futures",
+  expert: "Tries its best-looking moves in several possible futures, 6 turns ahead, and keeps the one that turns out best",
+  realist: "The expert, but it counts only points already on the board, not what cities and fields may still bring",
+  spender: "The expert, but a meeple in hand is worth nothing to it",
+  loner: "The expert, but it ignores its opponents",
+  instinct: "Judges a position like the expert, but does not look ahead",
 };
 
 function page(root: string, current: string, heading: string, description: string, body: string): string {
@@ -48,11 +63,13 @@ export function overview(): string {
   const equal = firstSeat("balanced", 2);
   return page("", "Overview", "Carcassonne Research Lab", "What makes a strategy win at Carcassonne? Answers from simulated games, on a 3D miniature board.", `
 <div class="opening"><h1>What makes a strategy win at Carcassonne?</h1>
-<p>I let simple computer players meet in ${count(games)} simulated games. Each follows a clear idea, so the results show what that idea is worth.</p></div>
+<p>I let computer players meet in ${count(games)} simulated games. Some follow one simple idea, others think six turns ahead, so the results show what each skill is worth.</p></div>
 <a class="board" href="replay/?game=balanced-blocker"><img src="board.jpg" width="1600" height="940" alt="A finished game as a miniature landscape on an oak table: walled cities, roads, fields and the meeples of two players"><span>Watch this game</span></a>
-<section class="findings"><h2>First findings</h2>
-<article><h3>Combining ideas beats any single one</h3><p>A player that collects points, invests, saves meeples and blocks at the same time won ${percent(Math.min(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} to ${percent(Math.max(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} of its games against each player that has only one or none of the last three.</p></article>
-<article><h3>Points are not the same as wins</h3><p>The blocker scores about as many points as the greedy player, ${tournament.points.blocker.toFixed(1)} and ${tournament.points.greedy.toFixed(1)} on average. Yet it wins ${percent(winShare("blocker", "greedy").share)} of their games, because it holds its opponent back.</p></article>
+<section class="findings"><h2>Findings</h2>
+<article><h3>Thinking ahead is worth the most</h3><p>The expert imagines possible futures before it moves. It won ${percent(duel("expert", "instinct").share)} of its games against a player that judges positions the same way but does not look ahead.</p></article>
+<article><h3>With two players, combining ideas beats any single one</h3><p>Among the simple players, one that collects points, invests, saves meeples and blocks at the same time won ${percent(Math.min(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} to ${percent(Math.max(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} of its games against each player that has only one or none of the last three.</p></article>
+<article><h3>Watch your opponent, not only your points</h3><p>The loner thinks ahead like the expert but ignores its opponent. It scores more points on average, ${duels.points.loner.toFixed(0)} against ${duels.points.expert.toFixed(0)}, and still wins only ${percent(duel("loner", "expert").share)} of the games between them.</p></article>
+<article><h3>The best simple strategy depends on the table</h3><p>Balanced play wins ${percent(at(tables.simple, 3, "balanced"))} of its games with three players, but only ${percent(at(tables.simple, 5, "balanced"))} with five, where an equal share is 20%. Saving meeples probably costs too much when you get only about 14 turns.</p></article>
 <article><h3>Starting helps a little</h3><p>With two equally strong balanced players, the one who starts wins ${percent(equal.share)} of the games. An extra turn at the end may be the main reason.</p></article>
 <p><a href="results/">See the results in detail</a></p></section>`);
 }
@@ -61,18 +78,23 @@ const LEVELS = [0.3, 0.45, 0.55, 0.7];
 /** Which of the five steps from worse to better a win share belongs to, 1 to 5. */
 export const level = (share: number) => 1 + LEVELS.filter((l) => share >= l).length;
 
-function matrix(): string {
+function matrix(names: readonly string[], win: typeof duel): string {
   const cell = (a: string, b: string) => {
     if (a === b) return `<td class="self"></td>`;
-    const { share, low, high } = winShare(a, b);
+    const { share, low, high } = win(a, b);
     return `<td class="level-${level(share)}" title="${title(a)} against ${b}: ${percent(share, 1)}, 95% interval ${range(low, high)}">${percent(share)}</td>`;
   };
   return `<div class="scroll"><table class="matrix"><caption>Share of games the player on the left wins against the player on top. A tie counts as half a win.</caption>
-<thead><tr><td></td>${strategies.map((b) => `<th scope="col">${title(b)}</th>`).join("")}</tr></thead>
-<tbody>${strategies.map((a) => `<tr><th scope="row">${title(a)}</th>${strategies.map((b) => cell(a, b)).join("")}</tr>`).join("")}</tbody></table></div>`;
+<thead><tr><td></td>${names.map((b) => `<th scope="col">${title(b)}</th>`).join("")}</tr></thead>
+<tbody>${names.map((a) => `<tr><th scope="row">${title(a)}</th>${names.map((b) => cell(a, b)).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
-const pairings = () => tournament.pairs.map(({ a, b }) => (winShare(a, b).share >= 0.5 ? [a, b] : [b, a]) as [string, string]).map(([a, b]) => ({ a, b, ...winShare(a, b) })).sort((x, y) => y.share - x.share);
+function pairings(pairs: typeof tournament.pairs): string {
+  const rows = pairs.map(({ a, b }) => (winShare(a, b, pairs).share >= 0.5 ? [a, b] : [b, a]) as [string, string]).map(([a, b]) => ({ a, b, ...winShare(a, b, pairs) })).sort((x, y) => y.share - x.share);
+  return `<details><summary>All pairings with uncertainty</summary><div class="scroll"><table><thead><tr><th scope="col">Pairing</th><th scope="col">Win share</th><th scope="col">95% interval</th></tr></thead><tbody>${rows.map((p) => `<tr><th scope="row">${title(p.a)} against ${p.b}</th><td>${percent(p.share, 1)}</td><td>${range(p.low, p.high)}</td></tr>`).join("")}</tbody></table></div></details>`;
+}
+const people = (names: readonly string[]) => `<dl class="players">${names.map((a) => `<div><dt>${title(a)}</dt><dd>${IDEAS[a]}</dd></div>`).join("")}</dl>`;
+const EQUAL = `<p class="note"><svg class="key" viewBox="0 0 16 16" aria-hidden="true"><line class="equal" x1="0" x2="16" y1="8" y2="8"/></svg> Equal share. Point at a row to see its 95% interval.</p>`;
 
 const TILES = 71;
 /** Turns of a seat when no tile is discarded. */
@@ -95,19 +117,41 @@ function seatChart(): string {
 export function resultsPage(): string {
   const seatTable = seats.map((r) => `<tr><th scope="row">${title(r.agent)}</th><td>${r.players}</td><td>${r.seats.map((s) => percent(s.share, 1)).join(", ")}</td><td>${range(r.seats[0]!.low, r.seats[0]!.high)}</td></tr>`).join("");
   const last = seats.find((r) => r.agent === "balanced" && r.players === 5)!.seats;
-  return page("../", "Results", "Results, Carcassonne Research Lab", "Which strategies beat which in Carcassonne, and whether moving first helps.", `
+  return page("../", "Results", "Results, Carcassonne Research Lab", "What thinking ahead is worth in Carcassonne, which strategies beat which with 2 to 5 players, and whether moving first helps.", `
 <h1>Results</h1>
-<p class="lead">${count(games)} games between simple computer players. They look only one turn ahead, so these results describe these players, not perfect play.</p>
-<section><h2>The players</h2><dl class="players">${strategies.map((a) => `<div><dt>${title(a)}</dt><dd>${IDEAS[a]}</dd></div>`).join("")}</dl></section>
-<section><h2>Which strategies win?</h2>
+<p class="lead">${count(games)} games between computer players. ${count(thinkingGames)} of them include players that think ahead. In the rest, everyone looks only at the current turn.</p>
+<section><h2>What is thinking ahead worth?</h2>
+<p>The expert wins ${percent(duel("expert", "instinct").share)} of its games against instinct, which shares its judgment but not its foresight. To see what else matters, three more players think ahead but each lack one idea.</p>
+${people(["master", ...thinkers])}
+${matrix(thinkers, duel)}
+<p class="note">Two players, ${count(duels.decks)} shuffled decks. Balanced is the best of the simple players below.</p>
+<ul><li><b>Ignoring the opponent costs games, not points.</b> The loner scores ${duels.points.loner.toFixed(0)} points on average, more than anyone else here, but wins only ${percent(duel("loner", "expert").share)} against the expert.</li>
+<li><b>Guessing the future matters little if you can look ahead.</b> The realist still wins ${percent(duel("realist", "expert").share)} against the expert.</li>
+<li><b>More thinking helps.</b> The master beats the expert in ${percent(duel("master", "expert").share)} of their games.</li></ul>
+<p><a href="../replay/?game=master-expert">Watch the master play the expert</a> or <a href="../replay/?play">play against them yourself</a></p>
+${pairings(duels.pairs)}</section>
+<section><h2>With three to five players</h2>
+<p>The expert stays ahead at every table size. The players that ignore opponents or meeples come closer to it as the table grows: holding back one opponent also helps the others, and with fewer turns each, there is less time to run out of meeples.</p>
+${sizeChart(tables.experts)}
+${EQUAL}
+<p>Watch a game with <a href="../replay/?game=experts-3">three</a>, <a href="../replay/?game=experts-4">four</a> or <a href="../replay/?game=experts-5">five</a> of them</p></section>
+<section><h2>Simple strategies</h2>
+<p>These players look only at the current turn, and each follows one idea. That makes it easy to see what the idea is worth.</p>
+${people(strategies)}</section>
+<section><h2>Which simple strategies win with two players?</h2>
 <p>Balanced beats every other player clearly. Blocking and building are each worth far more than saving meeples, at least with the settings I chose.</p>
-${matrix()}
+${matrix(strategies, winShare)}
 <p class="note">${count(tournament.decks)} shuffled decks, ${count(tournament.games)} games. Both players start once with every deck, so luck with the tiles is shared. Every player here also won more than ${percent(Math.floor(1000 * Math.min(...strategies.map((a) => winShare(a, "random").low))) / 1000, 1)} of its games against random play.</p>
 <p><a href="../replay/?game=balanced-blocker">Watch balanced beat the blocker</a></p>
-<details><summary>All pairings with uncertainty</summary><div class="scroll"><table><thead><tr><th scope="col">Pairing</th><th scope="col">Win share</th><th scope="col">95% interval</th></tr></thead><tbody>${pairings().map((p) => `<tr><th scope="row">${title(p.a)} against ${p.b}</th><td>${percent(p.share, 1)}</td><td>${range(p.low, p.high)}</td></tr>`).join("")}</tbody></table></div></details></section>
+${pairings(tournament.pairs)}</section>
+<section><h2>The best simple strategy changes with the table</h2>
+<p>Balanced is the best with two or three players and among the worst with five. It saves meeples for later, and with five players there are only about 14 turns to use them. That is the likely reason, not a tested one.</p>
+${sizeChart(tables.simple)}
+${EQUAL}
+<p class="note">${tables.simple.map((s) => `${count(s.games)} games with ${s.players} players`).join(", ")}.</p></section>
 <section><h2>Points can mislead</h2>
 <p>The blocker and the greedy player collect about the same number of points, but the blocker wins ${percent(winShare("blocker", "greedy").share)} of their games. The builder scores ${(tournament.points.builder - tournament.points.blocker).toFixed(1)} points more than the blocker, and still loses to it slightly more often than not.</p>
-<div class="scroll"><table><caption>Average points per game against the other four</caption><thead><tr>${strategies.map((a) => `<th scope="col">${title(a)}</th>`).join("")}</tr></thead><tbody><tr>${strategies.map((a) => `<td>${tournament.points[a as keyof typeof tournament.points].toFixed(1)}</td>`).join("")}</tr></tbody></table></div></section>
+<div class="scroll"><table><caption>Average points per game against the other four, two players</caption><thead><tr>${strategies.map((a) => `<th scope="col">${title(a)}</th>`).join("")}</tr></thead><tbody><tr>${strategies.map((a) => `<td>${tournament.points[a as keyof typeof tournament.points].toFixed(1)}</td>`).join("")}</tr></tbody></table></div></section>
 <section><h2>Does moving first help?</h2>
 <p>With two balanced players, the first wins ${percent(firstSeat("balanced", 2).share, 1)} of the games. With more players, the number of turns seems to matter more than who starts: the 71 tiles rarely divide evenly, so some seats get one turn fewer.</p>
 ${seatChart()}
@@ -116,8 +160,8 @@ ${seatChart()}
 <details><summary>All seats and players</summary><div class="scroll"><table><thead><tr><th scope="col">Player</th><th scope="col">Players</th><th scope="col">Win share by seat</th><th scope="col">95% interval, first seat</th></tr></thead><tbody>${seatTable}</tbody></table></div></details></section>
 <section><h2>How far to trust this</h2><ul>
 <li>The rules exist twice, written separately. Both versions agreed on every turn and score of 10,000 random games.</li>
-<li>I wrote down the questions, tests and predictions before running these games. Two of my predictions were wrong.</li>
+<li>I wrote down the questions, tests and predictions before running these games. Some predictions were wrong, and the reports say which.</li>
 <li>The players' settings were chosen by judgment. Saving meeples could be worth more with other settings.</li>
-<li>The strategies met only in games for two. The games for three to five players had balanced players in every seat.</li></ul>
-<p><a href="${REPOSITORY}/blob/main/docs/findings-1.md">Read the full report, with every table and test</a></p></section>`);
+<li>How well a player does depends on who else sits at the table. How strong the expert and the master are against people is unknown.</li></ul>
+<p><a href="${REPOSITORY}/blob/main/docs/findings-1.md">The first report</a> covers the simple players and the seats, <a href="${REPOSITORY}/blob/main/docs/findings-2.md">the second</a> thinking ahead and bigger tables. Both have every table and test.</p></section>`);
 }
