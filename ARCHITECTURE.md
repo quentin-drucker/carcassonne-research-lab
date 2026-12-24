@@ -15,6 +15,8 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/engine/random.ts` | Seeded random streams that do not affect each other |
 | `src/formats/` | Record consistency checks, the standard turn state and its hash |
 | `src/design/` | Every color, type size, gap, icon and player emblem. Shown in `docs/style-guide.html`, which `npm run style-guide` generates |
+| `assets/kit.py` | Builds and paints the 3D models in Blender, from the colors in `src/design/`. `node assets/build.ts` writes them to `assets/models/` |
+| `assets/preview/` | Photographs the models in a real browser and times a full board of them: `node assets/preview/shoot.ts` |
 | `oracle/` | A second implementation of the rules in Python, written only from the rules spec. `python oracle/check.py FILE.jsonl` replays recorded games and reports every difference |
 | `scripts/random-games.ts` | Plays complete random games and has the Python checker replay them, in parallel |
 | `scripts/speed.ts` | Full random games per second on one core. Part of the gate, which fails below 100,000 turns per second |
