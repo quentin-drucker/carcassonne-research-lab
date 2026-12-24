@@ -1,0 +1,166 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "game-record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "ruleset",
+    "seeds",
+    "agents",
+    "deck",
+    "turns",
+    "endDiscards",
+    "finalScores",
+    "finalHash"
+  ],
+  "properties": {
+    "format": {
+      "const": "game-record/1"
+    },
+    "ruleset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tiles",
+        "agents"
+      ],
+      "properties": {
+        "tiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "config": {
+            "type": "object"
+          }
+        }
+      },
+      "minItems": 2,
+      "maxItems": 5
+    },
+    "deck": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "player",
+          "discarded",
+          "tile",
+          "x",
+          "y",
+          "rotation",
+          "meeple",
+          "stateHash"
+        ],
+        "properties": {
+          "player": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "discarded": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "tile": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "y": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "rotation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "meeple": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^(m|[crf][0-3])$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stateHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "endDiscards": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "finalScores": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 5
+    },
+    "finalHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

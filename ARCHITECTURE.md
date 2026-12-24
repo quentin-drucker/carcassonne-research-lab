@@ -1,0 +1,18 @@
+# Carcassonne Research Lab: architecture
+
+The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md). This page describes only what exists.
+
+| Path | Contents |
+|---|---|
+| `data/tiles/base-v1.json` | The 24 tile types: sides, cities, roads, fields and which cities each field borders |
+| `data/rulesets/base-v1.json` | Scoring values and rule options |
+| `schemas/` | JSON schemas for every stored format |
+| `src/engine/tiles.ts` | Typed access to the tile catalog, rotation and segment names |
+| `src/formats/` | Record consistency checks and the standard state hash |
+| `scripts/gate.ts` | Runs all checks in parallel |
+| `scripts/check-boundaries.ts` | Module import rules, and raw colors kept out of everything except `src/design` |
+| `scripts/locks.ts` | Checksums of finished files |
+| `scripts/tile-geometry.ts` | Works out fields from drawn cities and roads, as an independent check of the catalog |
+| `scripts/tile-sheet.ts` | Draws `docs/tile-sheet.svg` |
+
+**Main interface.** `data/` and `schemas/` are the contract between the engine, the Python checker, the experiments and the site. None of them needs another's code to read the files.

@@ -1,0 +1,29 @@
+{
+  "format": "ruleset/1",
+  "id": "base-v1",
+  "tileSet": "base-v1",
+  "players": {
+    "min": 2,
+    "max": 5
+  },
+  "meeplesPerPlayer": 7,
+  "completed": {
+    "roadPerTile": 1,
+    "cityPerTile": 2,
+    "cityPerPennant": 2,
+    "monastery": 9
+  },
+  "unfinished": {
+    "roadPerTile": 1,
+    "cityPerTile": 1,
+    "cityPerPennant": 1,
+    "monasteryBase": 1,
+    "monasteryPerNeighbor": 1
+  },
+  "fields": {
+    "enabled": true,
+    "pointsPerCompletedCity": 3
+  },
+  "unplaceableTile": "discard-and-redraw",
+  "tiedFinalScore": "shared-win"
+}
