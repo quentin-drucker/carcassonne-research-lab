@@ -4,8 +4,8 @@
 
 ## Now
 
-- [ ] 3.2 Parallel runner with write-once results that resumes after interruption
-- [ ] 3.3 to 3.5 Baseline agents, statistics and first results, then Gate 3
+- [ ] 3.3 Greedy, meeple-saving, long-term, blocking and balanced agents
+- [ ] 3.4 Statistics, then 3.5 first results and Gate 3
 
 ## Next
 
@@ -19,6 +19,7 @@
 
 ## Done
 
+- 2026-12-23: 3.2 Parallel runner. A run that was killed and continued gives exactly the same file as one that was not. About 8,300 random games per second on 16 cores
 - 2026-12-23: 3.1 Agent interface and random agent. Every seat has its own random stream, picks are exactly even, and each released version is locked to how it plays
 - 2026-12-23: **Gate 2** passed. Quentin approved the diorama and the keep, well, crops and grass tufts
 - 2026-12-23: 2.5 Diorama built from the kit. City borders, roads, gates and scenery are tested against the separate tile drawings on all 24 tiles

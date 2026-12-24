@@ -1,0 +1,9 @@
+{
+  "id": "random-mirror",
+  "question": "R1: how large is the seat advantage when both players play at random?",
+  "purpose": "pilot",
+  "ruleset": "base-v1",
+  "agents": [{ "name": "random", "version": 2 }, { "name": "random", "version": 2 }],
+  "playersPerGame": 2,
+  "tileSeeds": { "first": 0, "count": 5000 }
+}

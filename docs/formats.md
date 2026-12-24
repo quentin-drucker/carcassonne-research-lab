@@ -39,7 +39,11 @@ Inside `features`: `tiles` counts different tiles (for a monastery, itself plus 
 
 - A run starts as `incomplete` and becomes `final` when its files are listed with checksums. A final run never changes.
 - `purpose` separates `pilot`, `tuning`, `test` and `confirmation` runs, whose tile seeds must not overlap.
-- An incomplete run may resume only if everything else in the manifest is identical, including the code commit. The runner enforces this from step 3.2.
+- An incomplete run may resume only if everything else in the manifest is identical, including the code commit. The runner enforces this.
+- Tile seeds per purpose: pilot 0 to 999,999, tuning from 1,000,000, test from 2,000,000, confirmation from 3,000,000. The runner refuses anything else.
+- Test and confirmation runs need code that is merged into `main`, so the saved commit never disappears.
+- Each line of `results/raw/ID.jsonl` is one game: `deck` (its tile seed), `seats` (the entrant in each seat, by its place in `agents`), `scores` (by seat) and `finalHash`. All games on one deck share their luck, so together they are **one sample**.
+- If the games are missing, run the experiment again. They are rebuilt and must match the checksum.
 
 ## Locked files
 
