@@ -97,3 +97,11 @@ Decision: `assets/kit.py` builds every model from separate stones, tiles, beams 
 Evidence: About 3.3 million triangles, estimated for a full 72-tile board, took 13.5 to 14.2 ms per frame on integrated Intel graphics at 2560 by 1600. The limit for 60 frames per second is 16.7.
 Alternatives: Large blocks, brown shingles, smooth trees, meeples with an emblem (all rejected by Quentin). Simpler models for distant views (not needed at this speed).
 Trade-offs: Meeples show their player by color alone on the board, so labels or overlays must repeat it with the emblem. If phones are too slow, simpler distant models come first.
+
+## D-011 — The board is laid out by rules first, scenery second (2026-12-23)
+
+Status: proposed, waiting for Gate 2
+Context: The diorama must look handmade and still let anyone trace every road, city and field.
+Decision: Walls, gates, roads, keeps, wells and monasteries follow the tile exactly. Houses, plants and crops are seeded scenery that keeps away from every border, gives way to meeples, and can be switched off. The viewer has its own shape code, so `scripts/tile-geometry.ts` stays an independent check. Node strips the types while serving the page, so there is no build step yet.
+Alternatives: One finished model per tile type (24 large files, and every copy looks the same). Sharing the drawing code (a mistake in it would then go unnoticed).
+Trade-offs: Publishing the website will need a small build step. That is a Phase 4 choice.

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Diorama, Carcassonne Research Lab</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-500.css">
+<style>
+  body { margin: 0; overflow: hidden; background: var(--page); color: var(--text); font: 500 18px "Alegreya Sans", sans-serif }
+  canvas { display: block }
+  nav { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap }
+  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--control); border-radius: 6px; padding: 8px 14px; cursor: pointer }
+  button:focus-visible { outline: 3px solid var(--accent) } button[aria-pressed="true"] { border-width: 2px; padding: 7px 13px }
+</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.webgpu.js","three/webgpu":"../../node_modules/three/build/three.webgpu.js","three/tsl":"../../node_modules/three/build/three.tsl.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<nav hidden><button data-view="default">Default view</button><button data-view="close">Close-up</button><button data-view="top">From above</button><button id="scenery" aria-pressed="true">Scenery</button></nav>
+<script type="module" src="main.ts"></script>
+</html>

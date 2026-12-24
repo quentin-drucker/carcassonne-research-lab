@@ -4,7 +4,7 @@
 
 ## Now
 
-- [ ] 2.5 Diorama of nine connected tiles, then Gate 2
+- [ ] Gate 2: Quentin reviews the diorama ([default](docs/images/diorama.jpg), [close](docs/images/diorama-close.jpg), [from above](docs/images/diorama-top.jpg), [all tiles](docs/images/all-tiles.jpg)), including four new models: keep, well, crops, grass tufts
 
 ## Next
 
@@ -19,6 +19,7 @@
 
 ## Done
 
+- 2026-12-23: 2.5 Diorama built from the kit. City borders, roads, gates and scenery are tested against the separate tile drawings on all 24 tiles
 - 2026-12-23: 2.4 Model kit: 16 models in the style of column A. A full board of them takes about 14 ms per frame on integrated graphics
 - 2026-12-23: 2.3 Baked contact shading chosen over live: half the frame time on integrated graphics, and nearly the same picture
 - 2026-12-23: 2.2 Style guide approved. Fonts and Three.js added
