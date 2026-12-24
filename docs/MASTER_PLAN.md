@@ -440,7 +440,6 @@ Luck is 2 minus 1. Decision is 3 minus 2. Opponents' turns are included, and a d
 - Folder `C:\Users\qdruc\Projects\carcassonne-research-lab`
 - Private repository until Gate 4, then public with the first site release
 - Full project scaffold, since this is long-lived and has several parts
-- MIT license for the code
 - Two-player games as the main research setting, with 3 to 5 players supported by the engine from the start
 
 ## 12. First session after approval
