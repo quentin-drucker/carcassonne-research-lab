@@ -1,0 +1,116 @@
+// The single source for how the project looks. Everything visual reads its colors, type and spacing from here.
+// docs/style-guide.html shows these values, and tests/design.test.ts checks them.
+
+export type Emblem = "circle" | "square" | "diamond" | "triangle" | "cross";
+
+/** By seat. One color per player everywhere: board, scoreboard, timeline and charts. The emblem repeats it without color. */
+export const PLAYERS: { name: string; color: string; emblem: Emblem }[] = [
+  { name: "Blue", color: "#2778fa", emblem: "circle" },
+  { name: "Gold", color: "#f7cc4b", emblem: "square" },
+  { name: "Magenta", color: "#cf38c9", emblem: "diamond" },
+  { name: "White", color: "#fffdf8", emblem: "triangle" },
+  { name: "Sky", color: "#73b6fa", emblem: "cross" },
+];
+
+/** Base colors of the painted miniature. Materials may vary them slightly. */
+export const TERRAIN = {
+  grass: "#7d8f55",
+  grassLight: "#94a062",
+  crop: "#a99a4e",
+  tree: "#5d7a50",
+  treeLight: "#7d9156",
+  soil: "#6d543c",
+  road: "#c9b48c",
+  cityFloor: "#b9a27d",
+  stone: "#aaa494",
+  plaster: "#e6dac0",
+  roof: "#a65c43",
+  roofDark: "#8c4a38",
+  timber: "#5b4330",
+};
+
+export interface Theme {
+  /** Behind everything. */
+  page: string;
+  /** Raised areas: sidebars, chart areas, menus. */
+  panel: string;
+  text: string;
+  mutedText: string;
+  /** Links, the current page, the main button. */
+  accent: string;
+  warning: string;
+  /** Edges of buttons and inputs. */
+  control: string;
+  /** Dividers and gridlines. Decorative, so contrast is low on purpose. */
+  line: string;
+  /** For up to four agents or groups, always in this order. Everything else is `context` with a label. */
+  series: [string, string, string, string];
+  context: string;
+  /** Low to high. */
+  sequential: string[];
+  /** Worse, neutral, better. */
+  diverging: string[];
+}
+
+export const THEMES: { reading: Theme; analysis: Theme } = {
+  reading: {
+    page: "#f2ebdd",
+    panel: "#faf6ec",
+    text: "#292f2b",
+    mutedText: "#5f6056",
+    accent: "#405b40",
+    warning: "#8f3f27",
+    control: "#7d7763",
+    line: "#d9cfba",
+    series: ["#813a30", "#184da3", "#568502", "#a75fb7"],
+    context: "#87826f",
+    sequential: ["#dfe3cd", "#b9c6a1", "#8fa577", "#668256", "#405b40", "#243a28"],
+    diverging: ["#813a30", "#bf8a7c", "#ddd5c6", "#7f97c4", "#184da3"],
+  },
+  analysis: {
+    page: "#1f2521",
+    panel: "#292f2b",
+    text: "#f2ebdd",
+    mutedText: "#b8b2a3",
+    accent: "#a8b68b",
+    warning: "#eda184",
+    control: "#7f8a80",
+    line: "#424b45",
+    series: ["#bb584a", "#557ab8", "#6cb17b", "#ad87ed"],
+    context: "#8a8d82",
+    sequential: ["#37453a", "#4d664c", "#698560", "#8aa37a", "#b1c39b", "#dde6c9"],
+    diverging: ["#dd7f6f", "#935549", "#4a4f4a", "#56719f", "#7fa3e0"],
+  },
+};
+
+export const TYPE = {
+  heading: '"Alegreya", Georgia, serif',
+  body: '"Alegreya Sans", "Segoe UI", system-ui, sans-serif',
+  /** Pixels. Each step is about 1.25 times the last. */
+  sizes: { small: 15, body: 18, lead: 22, section: 28, title: 36, display: 48 },
+  lineHeight: { text: 1.5, heading: 1.15 },
+  /** Characters per line in running text. */
+  measure: 70,
+};
+
+/** Pixels. Use no other gaps. */
+export const SPACE = [4, 8, 12, 16, 24, 32, 48, 72];
+
+export const RADIUS = { control: 4, panel: 8 };
+
+/** Milliseconds. With reduced motion on, everything is instant. */
+export const MOTION = { control: 120, panel: 200, tile: 350 };
+
+/** Degrees. Azimuth is where the camera or sun stands: 0 east, 90 north. The field of view is vertical. */
+export const VIEW = {
+  camera: { azimuth: -52, elevation: 37, fieldOfView: 16 },
+  sun: { azimuth: 10, elevation: 44, color: "#ffeed1" },
+};
+
+/** One theme as CSS custom properties. */
+export function cssVariables(theme: Theme): string {
+  const name = (key: string) => "--" + key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+  return Object.entries(theme)
+    .flatMap(([key, value]) => (typeof value === "string" ? [`${name(key)}:${value}`] : (value as string[]).map((v, i) => `${name(key)}-${i + 1}:${v}`)))
+    .join(";");
+}

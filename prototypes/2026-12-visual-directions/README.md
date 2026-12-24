@@ -6,4 +6,4 @@
 
 **Render one:** `blender -b --python scene.py -- board.json <painted|carved|clay> <output prefix> default,close,top 1400` (Blender 5.3).
 
-**Result:** waiting for the choice.
+**Result:** Quentin chose A, the painted model. The target look, with calmer grass and the final player colors, is in `docs/style-guide.html`.

@@ -63,3 +63,19 @@ Context: Step 1.7 asked for at least 100,000 random turns per second per worker.
 Decision: Keep TypeScript and optimize nothing now. Full games, with meeples, scoring and undo, ran at 1.17 million turns per second on one core. With 20 workers at once, the slowest still ran at 0.85 million (Core Ultra 9 275HX, Node 24.20, `node scripts/speed.ts`).
 Alternatives: Rust with WebAssembly. Further tuning of the TypeScript code.
 Trade-offs: Agents that evaluate positions will be slower than random play. Measure again when tree search arrives.
+
+## D-007 — The painted miniature (2026-12-23)
+
+Status: accepted
+Context: Step 2.1 compared three looks for the same nine tiles: painted model, carved wood and soft clay.
+Decision: Quentin chose the painted model. Grass and small details stay calm, so roads and meeples stand out.
+Alternatives: Carved wood (clearest, but no green countryside). Soft clay (simple, but toy-like).
+Trade-offs: The most modeling work, and the most care needed to keep the board readable.
+
+## D-008 — One color per player on every surface (2026-12-23)
+
+Status: proposed
+Context: Player colors must differ from each other and from the terrain, also for color-blind viewers, and work beside the dark interface. The magenta used in the first renders turned stone gray without green cones.
+Decision: Blue, gold, magenta, white and sky, each with its own emblem. They were found by searching about 2,000 colors. The gate checks the distances. Agents in charts use a separate set of four colors per surface.
+Alternatives: Separate light and dark versions (breaks a player's identity between board and charts). Black (invisible on the dark interface). Red and green (lost in roofs and grass).
+Trade-offs: On light pages, player marks need a dark outline.
