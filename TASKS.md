@@ -4,21 +4,22 @@
 
 ## Now
 
-- [ ] Gate 2: Quentin reviews the diorama ([default](docs/images/diorama.jpg), [close](docs/images/diorama-close.jpg), [from above](docs/images/diorama-top.jpg), [all tiles](docs/images/all-tiles.jpg)), including four new models: keep, well, crops, grass tufts
+- [ ] Phase 3: baseline agents and first experiments
 
 ## Next
 
-- [ ] Phase 3: baseline agents and first experiments
+- [ ] Phase 4 (see the master plan)
 
 ## Later
 
-- [ ] Phases 4 to 9
+- [ ] Phases 5 to 9
 - [ ] Test the 3D view on a phone (Phase 4)
 - [ ] With the agent framework (Phase 3): give each seat its own random stream, and pick uniformly without the 1 in 4 billion rounding bias
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-23: **Gate 2** passed. Quentin approved the diorama and the keep, well, crops and grass tufts
 - 2026-12-23: 2.5 Diorama built from the kit. City borders, roads, gates and scenery are tested against the separate tile drawings on all 24 tiles
 - 2026-12-23: 2.4 Model kit: 16 models in the style of column A. A full board of them takes about 14 ms per frame on integrated graphics
 - 2026-12-23: 2.3 Baked contact shading chosen over live: half the frame time on integrated graphics, and nearly the same picture
