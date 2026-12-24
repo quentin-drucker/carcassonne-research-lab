@@ -34,7 +34,7 @@ Trade-offs: Slower than native code. Step 1.7 requires 100,000 random turns per 
 
 ## D-003 — Original tile set and current scoring (2026-12-23)
 
-Status: accepted for development, confirmation pending at Gate 0
+Status: accepted, confirmed at Gate 0
 Context: Editions differ in pennants, small cities, field scoring and tiles that cannot be placed.
 Decision: The original 72 tiles, no small-city exception, 3 points per completed city for each field, and unplaceable tiles removed.
 Alternatives: The 2014 tiles (one pennant fewer, plus the abbot). Returning tiles to the bottom of the stack, as in the 2020 paper.
@@ -47,3 +47,11 @@ Context: The independent checker must replay games without copying our shuffle, 
 Decision: Store the 71-tile deck, the discarded tiles and a hash of the state after every turn.
 Alternatives: Store only the seed (ties every reader to our random number code).
 Trade-offs: Slightly larger records.
+
+## D-005 — Identical rotations count as one move (2026-12-23)
+
+Status: accepted
+Context: Turning a straight road by half changes nothing. Listing both would make a random agent favor symmetric tiles' positions and make search repeat work.
+Decision: Move lists contain each distinct orientation once. Replays may still use any of the four rotations.
+Alternatives: List all four rotations.
+Trade-offs: The number of moves per turn is not comparable with studies that count all rotations.

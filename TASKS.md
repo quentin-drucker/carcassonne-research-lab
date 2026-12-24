@@ -4,15 +4,13 @@
 
 ## Now
 
-- [ ] **Gate 0:** Quentin confirms the ruleset choices, name and research questions
+- [ ] 1.6 Independent Python checker (Codex, in progress)
 
 ## Next
 
-- [ ] 1.2 Placement and legal moves
 - [ ] 1.3 Connected features, with undo
 - [ ] 1.4 Meeples, majorities and mid-game scoring
 - [ ] 1.5 Final scoring and full games
-- [ ] 1.6 Independent Python checker (Codex, can start after Gate 0)
 - [ ] 1.7 Speed pass
 
 ## Later
@@ -23,5 +21,7 @@
 
 ## Done
 
+- 2026-12-23: 1.2 Placement and legal moves, equal to a brute-force search over 60 random games
+- 2026-12-23: **Gate 0** passed. Ruleset, name and research questions confirmed
 - 2026-12-23: 1.1 Tile catalog, checked against two sources and by drawing
 - 2026-12-23: 0.1 to 0.4 Repository, gate, rules spec, formats and research notes
