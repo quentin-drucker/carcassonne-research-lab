@@ -10,8 +10,9 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/engine/tiles.ts` | Typed access to the tile catalog, rotation and segment names |
 | `src/engine/board.ts` | Tiles on a fixed grid, open cells, legal placements and exact undo |
 | `src/engine/landscape.ts` | The board plus connected roads, cities, fields and monasteries. Union-find with rollback, and a ring that lists each feature's segments |
+| `src/engine/game.ts` | Turns, meeples, majorities and scoring during the game, with exact undo of whole and half turns |
 | `src/engine/random.ts` | Seeded random streams that do not affect each other |
-| `src/formats/` | Record consistency checks, the standard list of features and the state hash |
+| `src/formats/` | Record consistency checks, the standard turn state and its hash |
 | `oracle/` | A second implementation of the rules in Python, written only from the rules spec. `python oracle/check.py FILE.jsonl` replays recorded games and reports every difference |
 | `scripts/gate.ts` | Runs all checks in parallel |
 | `scripts/check-boundaries.ts` | Module import rules, and raw colors kept out of everything except `src/design` |

@@ -50,7 +50,7 @@ TILES.forEach((tile, type) => {
 
 const NORTH = cellOf(0, 1) - cellOf(0, 0);
 const NEIGHBOR = [NORTH, 1, -NORTH, -1] as const;
-const AROUND = [NORTH - 1, NORTH, NORTH + 1, -1, 1, -NORTH - 1, -NORTH, -NORTH + 1] as const;
+export const AROUND = [NORTH - 1, NORTH, NORTH + 1, -1, 1, -NORTH - 1, -NORTH, -NORTH + 1] as const;
 
 /** The board plus its connected features (rules F1 to F5). Every placement can be undone exactly. */
 export class Landscape {
@@ -64,6 +64,8 @@ export class Landscape {
   private readonly weight = new Int16Array(MAX_SEGMENTS);
   private readonly openSides = new Int16Array(MAX_SEGMENTS);
   private readonly pennantCount = new Int16Array(MAX_SEGMENTS);
+  /** Meeples on each feature: three bits per seat, enough for seven meeples each. Game sets them, joins add them up. */
+  readonly claims = new Int16Array(MAX_SEGMENTS);
   /** Segments of a feature form a ring. Swapping two links joins two rings, and swapping them again separates them. */
   private readonly ring = new Int16Array(MAX_SEGMENTS);
   /** Joins as the absorbed feature, closed sides as -1 - feature. */
@@ -128,6 +130,7 @@ export class Landscape {
         this.weight[into]! -= this.weight[entry]!;
         this.openSides[into]! -= this.openSides[entry]!;
         this.pennantCount[into]! -= this.pennantCount[entry]!;
+        this.claims[into]! -= this.claims[entry]!;
         this.swapRings(entry, into);
       }
     }
@@ -144,6 +147,7 @@ export class Landscape {
     this.weight[into]! += this.weight[from]!;
     this.openSides[into]! += this.openSides[from]!;
     this.pennantCount[into]! += this.pennantCount[from]!;
+    this.claims[into]! += this.claims[from]!;
     this.swapRings(from, into);
     this.log.push(from);
     return into;
@@ -164,6 +168,22 @@ export class Landscape {
   /** Segments of the tile placed on the given turn. */
   segmentsOf(turn: number): number[] {
     return LAYOUT[this.typeOf(turn)]!.names.map((_, i) => turn * PER_TILE + i);
+  }
+
+  hasSegment(segment: number): boolean {
+    return segment >= 0 && segment < this.segmentLimit && (segment & 7) < LAYOUT[this.typeOf(segment >> 3)]!.names.length;
+  }
+
+  /** The monastery on this cell, or -1. */
+  monasteryAt(cell: number): number {
+    const type = this.board.tile[cell]!;
+    const i = type < 0 ? -1 : LAYOUT[type]!.kinds.indexOf("monastery");
+    return i < 0 ? -1 : this.turnAt[cell]! * PER_TILE + i;
+  }
+
+  /** How many meeples a seat has on the feature. */
+  meeples(segment: number, player: number): number {
+    return (this.claims[this.feature(segment)]! >> (3 * player)) & 7;
   }
 
   /** All segments of the feature that contains this one. */
