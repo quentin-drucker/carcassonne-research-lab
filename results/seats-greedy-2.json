@@ -1,0 +1,31 @@
+{
+  "format": "run-manifest/1",
+  "id": "seats-greedy-2",
+  "status": "final",
+  "question": "R1: how large is the seat advantage between two greedy players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "greedy",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  },
+  "codeCommit": "362e1a2cc335be40a2c26617f7ba32d77f483975",
+  "startedAt": "2026-12-24T04:11:12.417Z",
+  "files": [
+    {
+      "path": "raw/seats-greedy-2.jsonl",
+      "sha256": "2548227a9c7234b2015ea6e41f1ee940589ca3d09037a5e29a4064535e75cdc2"
+    }
+  ]
+}

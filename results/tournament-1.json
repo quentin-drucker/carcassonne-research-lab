@@ -1,0 +1,47 @@
+{
+  "format": "run-manifest/1",
+  "id": "tournament-1",
+  "status": "final",
+  "question": "Which strategies beat which, with two players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "random",
+      "version": 2
+    },
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "saver",
+      "version": 1
+    },
+    {
+      "name": "builder",
+      "version": 1
+    },
+    {
+      "name": "blocker",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2000000,
+    "count": 5000
+  },
+  "codeCommit": "362e1a2cc335be40a2c26617f7ba32d77f483975",
+  "startedAt": "2026-12-24T04:16:17.491Z",
+  "files": [
+    {
+      "path": "raw/tournament-1.jsonl",
+      "sha256": "6e9e74fa7389b27037c5847ae343b2018af76c6e3656100e9c74c2dadcbfb3c8"
+    }
+  ]
+}

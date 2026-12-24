@@ -4,20 +4,23 @@
 
 ## Now
 
-- [ ] 3.5 First results: seat advantage and a round-robin tournament, then Gate 3
+- [ ] 4.1 Full tile coverage: all 24 types pass the tracing test in every rotation
 
 ## Next
 
-- [ ] Phase 4 (see the master plan)
+- [ ] 4.2 to 4.5 Full boards, controls, replay and the first public page, then Gate 4
 
 ## Later
 
+- [ ] Test the extra-turn explanation of the seat advantage with equal turns for every seat (Phase 8, R1)
 - [ ] Phases 5 to 9
 - [ ] Test the 3D view on a phone (Phase 4)
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-23: **Gate 3** passed. Quentin approved the [first findings](docs/findings-1.md)
+- 2026-12-23: 3.5 First results from 330,000 games: a tournament of six agents, and the seat advantage for 2 to 5 players
 - 2026-12-23: 3.4 Statistics with one deck as one sample. On made-up data with known answers, 95% intervals contain the truth about 95% of the time. Counting games as samples would give 66%
 - 2026-12-23: 3.3 Greedy, saver, builder, blocker and balanced. Each beats random, and 1,000 matched decks confirm that each behaves as named ([agents](docs/agents.md))
 - 2026-12-23: 3.2 Parallel runner. A run that was killed and continued gives exactly the same file as one that was not. About 8,300 random games per second on 16 cores

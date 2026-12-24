@@ -1,0 +1,43 @@
+{
+  "format": "run-manifest/1",
+  "id": "seats-balanced-5",
+  "status": "final",
+  "question": "R1: how large is the seat advantage among 5 balanced players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 5,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  },
+  "codeCommit": "362e1a2cc335be40a2c26617f7ba32d77f483975",
+  "startedAt": "2026-12-24T04:14:14.398Z",
+  "files": [
+    {
+      "path": "raw/seats-balanced-5.jsonl",
+      "sha256": "83419a528c464bf14d477c8dc3bd2a38edb8918fdd5711ff4ff7a55890f2312c"
+    }
+  ]
+}
