@@ -45,7 +45,7 @@ test("the built site is complete, small enough and has no broken links", async (
     const files = globSync("**/*", { cwd: out }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(join(out, f)).isFile());
     assert.ok(files.reduce((n, f) => n + statSync(join(out, f)).size, 0) < 10e6, "over 10 MB");
     const pages = files.filter((f) => f.endsWith(".html"));
-    assert.deepEqual(pages.sort(), ["index.html", "replay/index.html", "results/index.html"]);
+    assert.deepEqual(pages.sort(), ["follow/index.html", "index.html", "replay/index.html", "results/index.html"]);
     for (const page of pages) {
       const html = readFileSync(join(out, page), "utf8");
       assert.doesNotMatch(html, /node_modules|undefined|NaN|\.ts"/, page);

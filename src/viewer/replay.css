@@ -101,3 +101,27 @@ aside [hidden] + section { border: 0; padding-top: 0 }
   .live header { padding-block: 4px; flex-wrap: nowrap } .live h1 { font-size: 18px } .live nav { gap: 16px }
   .live aside { padding-top: 8px; gap: 16px } #yours { gap: 8px } #yours canvas { width: 52px; height: 52px }
 }
+
+/* Following a real game. */
+#ahead { font-size: 22px; font-weight: 700; color: var(--text) }
+.real main { grid-template: "view side" 1fr / 1fr 340px }
+#yours a { color: var(--accent) }
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px }
+.picker button { height: auto; padding: 4px; display: grid; justify-items: center; gap: 4px; font-size: 15px }
+#yours .picker canvas { width: 100%; height: auto; aspect-ratio: 1 }
+.pictures { display: flex; gap: 12px } .pictures figure { margin: 0; color: var(--muted-text); font-size: 15px }
+#yours .meeples label { grid-template-columns: 1fr 1fr; align-items: center }
+.problem { border-left: 3px solid var(--accent); padding-left: 12px }
+.wood svg { width: 22px; height: 22px; stroke: var(--text); stroke-width: 1; paint-order: stroke }
+#real-scores { display: grid; gap: 16px }
+#real-scores li { display: grid; grid-template-columns: 24px 1fr 72px; align-items: center; gap: 4px 12px }
+#real-scores input { width: 72px; min-height: 44px; font: 700 24px/1 "Alegreya Sans", system-ui, sans-serif; text-align: right; color: var(--text); background: var(--panel); border: 1px solid var(--control); border-radius: 4px; padding: 0 8px }
+#real-scores .name { background: none; border: 0; padding: 0; text-align: left }
+#real-scores [aria-pressed="true"] { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px }
+.chance { grid-column: 2 / -1; display: grid; gap: 4px } .chance i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--win), var(--line) var(--win)) }
+#how, .chance span { color: var(--muted-text); font-size: 16px; line-height: 1.35 } #how { margin-top: 16px }
+@media (max-width: 800px) {
+  .real main { grid-template: "view" 46svh "side" auto / 1fr }
+  .real header { padding-block: 4px; flex-wrap: nowrap } .real h1 { font-size: 18px; white-space: nowrap } .real nav { gap: 14px; font-size: 16px }
+  .real aside { padding-top: 12px; gap: 16px } .real #yours .hand canvas, .real .pictures canvas { width: 72px; height: 72px }
+}

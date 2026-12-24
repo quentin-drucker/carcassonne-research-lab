@@ -12,6 +12,9 @@ export const PLAYERS: { name: string; color: string; emblem: Emblem }[] = [
   { name: "Sky", color: "#73b6fa", emblem: "cross" },
 ];
 
+/** The wooden meeples of a real game, for following one. Their names are always shown too, because these colors cannot be chosen for color blindness. */
+export const WOOD = { red: "#c4232b", yellow: "#f0b91d", green: "#1f8a43", blue: "#2467b5", black: "#2b2b2e" };
+
 /** Base colors of the painted miniature. Materials may vary them slightly. */
 export const TERRAIN = {
   grass: "#7d8f55",

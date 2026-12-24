@@ -4,7 +4,7 @@
 
 ## Now
 
-- [ ] Photo evaluator on the phone: read the tiles and meeples, let the user correct them, show who is ahead. Waits for photos of the real tiles
+- [ ] Quentin tries the "Real game" page on a phone with a real game
 
 ## Later
 
@@ -14,6 +14,7 @@
 
 ## Done
 
+- 2026-12-24: "Real game" page: copy a game from the table with a tile picker or a photo, correct anything, and see who is ahead. On two photos not used for tuning, 35 of 38 tiles and 19 of 20 meeples were right ([photo reading](docs/photo-reading.md)). Checked at an emulated 375 x 812
 - 2026-12-24: Any position on the table can be judged by playing out possible futures. Win chances passed the test fixed in advance: [evaluation](docs/evaluation.md)
 - 2026-12-24: The repository and the [site](https://quentin-drucker.github.io/carcassonne-research-lab/) are public. Quentin watched a replay and tried play mode on a phone
 - 2026-12-23: The replay opens with the four-player game. Games open in the view from above, and a first-time tip explains the view button
