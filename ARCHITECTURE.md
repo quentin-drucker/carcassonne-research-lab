@@ -12,6 +12,7 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/engine/landscape.ts` | The board plus connected roads, cities, fields and monasteries. Union-find with rollback, and a ring that lists each feature's segments |
 | `src/engine/random.ts` | Seeded random streams that do not affect each other |
 | `src/formats/` | Record consistency checks, the standard list of features and the state hash |
+| `oracle/` | A second implementation of the rules in Python, written only from the rules spec. `python oracle/check.py FILE.jsonl` replays recorded games and reports every difference |
 | `scripts/gate.ts` | Runs all checks in parallel |
 | `scripts/check-boundaries.ts` | Module import rules, and raw colors kept out of everything except `src/design` |
 | `scripts/locks.ts` | Checksums of finished files |
