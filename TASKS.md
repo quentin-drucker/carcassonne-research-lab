@@ -4,17 +4,19 @@
 
 ## Now
 
-- [ ] Quentin tries the "Real game" page on a phone with a real game
+Nothing. Quentin ended active work on 2026-12-24. The site and repository stay public.
 
-## Later
+## If the project resumes
 
+- [ ] Try the "Real game" page on a phone during a real game
+- [ ] Luck and skill split for each turn, shown in the replays as a win-chance graph with turning points (steps 5.4, 7.1 and 7.4)
 - [ ] Test the extra-turn explanation of the seat advantage with equal turns for every seat (Phase 8, R1)
 - [ ] Phases 5 to 9
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
-- 2026-12-24: Trailer of 38 seconds in the README, made from the real pages and boards by the scripts in `assets/trailer/`
+- 2026-12-24: Trailer of 38 seconds in the README and on the overview page, made from the real pages and boards by the scripts in `assets/trailer/`
 - 2026-12-24: Every page, chart, replay and picture uses the colors of the real meeples: red, blue, yellow, black and green (D-016). Looked at in the browser on every page
 - 2026-12-24: "Real game" page: copy a game from the table with a tile picker or a photo, correct anything, and see who is ahead. On two photos not used for tuning, 35 of 38 tiles and 19 of 20 meeples were right ([photo reading](docs/photo-reading.md)). Checked at an emulated 375 x 812
 - 2026-12-24: Any position on the table can be judged by playing out possible futures. Win chances passed the test fixed in advance: [evaluation](docs/evaluation.md)
