@@ -1,6 +1,7 @@
 // Shows the 3D board in a browser. Node strips the types while serving, so there is no build step.
 //   node scripts/view.ts            serves http://localhost:5173/src/viewer/index.html
 //   node scripts/view.ts pictures [names]   saves all or some views to artifacts/diorama/ with headless Edge
+import { TABLES } from "../src/design/tokens.ts";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -42,6 +43,7 @@ else {
     game: `${FULL}&picture=default`, "game-close": `${FULL}&picture=close`, "game-top": `${FULL}&picture=top`, "game-weak": `${FULL}&picture=default&gpu=low-power`, "game-weak-sharp": `${FULL}&picture=default&gpu=low-power&sharp=1.6`,
     "game-low-fire": `${FULL}&picture=low&from=5`, "game-low-window": `${FULL}&picture=low&from=35`, "game-low": `${FULL}&picture=low`, "game-low-east": `${FULL}&picture=low&from=60`, "game-low-west": `${FULL}&picture=low&from=170`,
     arriving: "turn=20&picture=default&arriving=0.4", "arriving-top": "turn=20&picture=top&arriving=0.4",
+    ...Object.fromEntries(Object.keys(TABLES).flatMap((t) => [[`table-${t}`, `turn=30&picture=default&table=${t}`], [`table-${t}-low`, `turn=30&picture=low&from=5&table=${t}`]])),
     // The same turn reached directly, by steps from both sides, and from the end. The pictures must be identical.
     jump: "turn=40&picture=default", walk: "turn=40&picture=default&via=36,37,38,39,41,43,42,41", back: "turn=40&picture=default&via=72,10",
   };

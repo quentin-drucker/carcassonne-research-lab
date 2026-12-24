@@ -4,7 +4,7 @@
 
 ## Now
 
-- [ ] 4.3 and 4.4 Selection and replay controls: working. table, room, fade-in and thicker outline added at Quentin's request. Waiting for his look at them
+- [ ] 4.3 and 4.4 Selection and replay controls: working. table, room, fade-in and thicker outline added at Quentin's request. He is choosing between six tables (menu on the page)
 
 ## Next
 

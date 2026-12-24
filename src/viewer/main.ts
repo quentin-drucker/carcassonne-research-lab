@@ -2,7 +2,7 @@
 // With ?picture=default|close|top|low it draws one frame and sends it to scripts/view.ts.
 import * as THREE from "three/webgpu";
 import { EMBLEMS, ICONS } from "../design/icons.ts";
-import { MOTION, PLAYERS, THEMES, cssVariables } from "../design/tokens.ts";
+import { MOTION, PLAYERS, TABLES, THEMES, type TableKind, cssVariables } from "../design/tokens.ts";
 import type { GameRecord } from "../formats/record.ts";
 import { Rig } from "./camera.ts";
 import { ALL_TILES, DIORAMA } from "./diorama.ts";
@@ -22,16 +22,17 @@ document.body.classList.toggle("bare", Boolean(picture || fixed));
 const record: GameRecord | null = fixed ? null : await (await fetch(new URL(`../../data/replays/${encodeURIComponent(query.get("game") ?? "balanced-blocker")}.json`, import.meta.url))).json();
 const tiles = fixed ? fixed.tiles : placedTiles(record!), last = record ? lastStep(record) : 0;
 
+const asked = query.get("table") ?? "", table = Object.hasOwn(TABLES, asked) ? (asked as TableKind) : "mahogany";
 const renderer = await createRenderer({ powerPreference: query.get("gpu") === "low-power" ? "low-power" : "high-performance" });
 const view = $("#view"), canvas = renderer.domElement;
 view.prepend(canvas);
 canvas.tabIndex = 0; canvas.setAttribute("role", "application");
 canvas.setAttribute("aria-label", "3D board. Arrow keys choose a tile, Enter goes through its features, plus and minus zoom, Q and E turn the board, Escape clears the choice.");
-const started = performance.now(), board = await buildBoard(tiles, 7, record ? "room" : THEMES.reading.page);
+const started = performance.now(), board = await buildBoard(tiles, 7, record ? { table } : { color: THEMES.reading.page });
 
 let stale = true;
 const redraw = () => { stale = true; };
-const render = () => { board.follow(rig.camera); renderer.render(board.scene, rig.camera); };
+const render = () => { board.room?.follow(rig.camera); renderer.render(board.scene, rig.camera); };
 const rig = new Rig(canvas, record ? 45 : 0, redraw);
 
 // ---- The position on screen ----
@@ -155,6 +156,10 @@ function listen(): void {
   $("#fit").onclick = () => rig.fit(tiles.slice(0, count())); $("#in").onclick = () => rig.zoom(1.4); $("#out").onclick = () => rig.zoom(1 / 1.4);
   $("#above").onclick = () => { rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); };
   $("#scenery").onclick = () => { scenery = !scenery; $("#scenery").setAttribute("aria-pressed", String(scenery)); draw(); };
+
+  const menu = $<HTMLSelectElement>("#table");
+  menu.innerHTML = Object.entries(TABLES).map(([kind, { name }]) => `<option value="${kind}">${name}</option>`).join(""); menu.value = table;
+  menu.onchange = () => { board.room!.setTable(menu.value as TableKind); const address = new URL(location.href); address.searchParams.set("table", menu.value); history.replaceState(null, "", address); redraw(); };
 
   // A click selects, a drag moves the camera. A second finger always means moving.
   let down: { x: number; y: number } | null = null;

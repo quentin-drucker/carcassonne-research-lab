@@ -1,6 +1,6 @@
 // The playing table and the cozy room around it. Decoration only: nothing here depends on the game.
 import * as THREE from "three/webgpu";
-import { ROOM } from "../design/tokens.ts";
+import { ROOM, TABLES, type TableKind } from "../design/tokens.ts";
 import { seededRandom } from "../engine/random.ts";
 import type { Area } from "./ground.ts";
 
@@ -17,20 +17,42 @@ function painted(width: number, height: number, paint: (c: CanvasRenderingContex
   return texture;
 }
 
-/** Wood grain along x that repeats without a seam. */
-function mahogany(size: number): THREE.CanvasTexture {
+/** A square of wood with its grain along x. It repeats without a seam. */
+function wood({ base, dark, light, planks }: (typeof TABLES)[TableKind]): THREE.CanvasTexture {
+  const size = 2048, rows = planks ? 6 : 1, tall = size / rows;
   return painted(size, size, (c) => {
     const random = seededRandom(3, "wood"), turn = (2 * Math.PI) / size;
-    c.fillStyle = ROOM.mahogany; c.fillRect(0, 0, size, size);
-    for (let i = 0; i < 900; i++) {
-      const y = random() * size, sway = 4 + random() * 14, phase = random() * 6.28, waves = 1 + Math.floor(random() * 2);
-      c.strokeStyle = random() < 0.6 ? ROOM.mahoganyDark : ROOM.mahoganyLight; c.globalAlpha = 0.05 + random() * 0.16; c.lineWidth = 0.8 + random() ** 3 * 9;
-      for (const shift of [-size, 0, size]) {
-        c.beginPath();
-        for (let x = 0; x <= size; x += 16) c.lineTo(x, y + shift + sway * Math.sin(x * turn * waves + phase) + 3 * Math.sin(x * turn * 5 + phase * 2));
-        c.stroke();
+    c.fillStyle = base; c.fillRect(0, 0, size, size);
+    for (let row = 0; row < rows; row++) {
+      const top = row * tall;
+      c.save(); c.beginPath(); c.rect(0, top, size, tall); c.clip();
+      if (planks) { c.globalAlpha = random() * 0.35; c.fillStyle = random() < 0.5 ? dark : light; c.fillRect(0, top, size, tall); }
+      for (let i = 0; i < 900 / rows; i++) {
+        const y = top + random() * tall, sway = (4 + random() * 14) / Math.sqrt(rows), phase = random() * 6.28, waves = 1 + Math.floor(random() * 2);
+        c.strokeStyle = random() < 0.6 ? dark : light; c.globalAlpha = 0.05 + random() * 0.16; c.lineWidth = 0.8 + random() ** 3 * 9;
+        for (const shift of [-tall, 0, tall]) {
+          c.beginPath();
+          for (let x = 0; x <= size; x += 16) c.lineTo(x, y + shift + sway * Math.sin(x * turn * waves + phase) + 3 * Math.sin(x * turn * 5 + phase * 2));
+          c.stroke();
+        }
       }
+      if (planks) { // A gap along each plank and one where two boards meet.
+        const joint = random() * (size - 8);
+        c.fillStyle = dark; c.globalAlpha = 0.9; c.fillRect(0, top, size, 5); c.fillRect(joint, top, 5, tall);
+        c.fillStyle = light; c.globalAlpha = 0.35; c.fillRect(0, top + 5, size, 3);
+        c.fillStyle = dark; c.globalAlpha = 0.9; for (const dx of [-26, 31]) for (const dy of [60, tall - 60]) { c.beginPath(); c.arc((joint + dx + size) % size, top + dy, 6, 0, 7); c.fill(); }
+      }
+      c.restore();
     }
+  });
+}
+
+/** Short fibers in every direction. */
+function cloth(color: string): THREE.CanvasTexture {
+  return painted(512, 512, (c) => {
+    const random = seededRandom(5, "felt");
+    c.fillStyle = color; c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) { const x = random() * 512, y = random() * 512, a = random() * 6.28; c.strokeStyle = random() < 0.5 ? ROOM.dark : ROOM.wax; c.globalAlpha = 0.05; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 7 * Math.cos(a), y + 7 * Math.sin(a)); c.stroke(); }
   });
 }
 
@@ -125,15 +147,28 @@ const rug = () => painted(1024, 1024, (c) => {
   c.globalAlpha = 0.45; ring(ROOM.dark, 512); // The lamp light falls on the table, not under it.
 });
 
-/** Adds the table under this area and the room. Returns a function that keeps the walls equally far from the camera, so nobody can walk through them. */
-export function furnish(scene: THREE.Scene, board: Area): (camera: THREE.Camera) => void {
+export interface Room {
+  /** Keeps the walls equally far from the camera, so nobody can walk through them. */
+  follow(camera: THREE.Camera): void;
+  setTable(kind: TableKind): void;
+}
+
+/** Adds the room, and a table under this area. */
+export function furnish(scene: THREE.Scene, board: Area, table: TableKind): Room {
   scene.background = new THREE.Color(ROOM.dark);
   const x = board.x + board.width / 2, z = board.z + board.depth / 2, width = Math.max(300, board.width + 80), depth = Math.max(210, board.depth + 80);
   const outline = (inset: number, path: THREE.Path = new THREE.Shape()) => { const w = width / 2 - inset, d = depth / 2 - inset; path.moveTo(-w, -d); path.lineTo(w, -d); path.lineTo(w, d); path.lineTo(-w, d); path.closePath(); return path as THREE.Shape; };
-  const grain = mahogany(2048); grain.repeat.set(1 / 110, 1 / 110);
   const lay = (mesh: THREE.Mesh, y: number) => { mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, y, z); mesh.receiveShadow = true; scene.add(mesh); };
-  const wood = new THREE.MeshLambertNodeMaterial({ map: grain });
-  lay(new THREE.Mesh(new THREE.ExtrudeGeometry(outline(3), { depth: 5, bevelSize: 3, bevelThickness: 2, bevelSegments: 5 }), wood), TOP - 7);
+  const timber = new THREE.MeshLambertNodeMaterial(), felt = new THREE.MeshLambertNodeMaterial();
+  const inlay = new THREE.Mesh(new THREE.ShapeGeometry(outline(11.35)), felt); lay(inlay, TOP + 0.02);
+  const setTable = (kind: TableKind) => {
+    const change = (material: THREE.MeshLambertNodeMaterial, map: THREE.CanvasTexture, size: number) => { map.repeat.set(1 / size, 1 / size); material.map?.dispose(); material.map = map; material.needsUpdate = true; };
+    change(timber, wood(TABLES[kind]), 110);
+    inlay.visible = TABLES[kind].felt !== null;
+    if (TABLES[kind].felt) change(felt, cloth(TABLES[kind].felt), 30);
+  };
+  setTable(table);
+  lay(new THREE.Mesh(new THREE.ExtrudeGeometry(outline(3), { depth: 5, bevelSize: 3, bevelThickness: 2, bevelSegments: 5 }), timber), TOP - 7);
   for (const [from, to] of [[9, 9.7], [11, 11.35]] as const) { // Thin brass lines along the edge.
     const band = outline(from); band.holes.push(outline(to, new THREE.Path()));
     lay(new THREE.Mesh(new THREE.ShapeGeometry(band), new THREE.MeshLambertNodeMaterial({ color: ROOM.brass })), TOP + 0.03);
@@ -146,5 +181,5 @@ export function furnish(scene: THREE.Scene, board: Area): (camera: THREE.Camera)
   const walls = new THREE.Mesh(new THREE.CylinderGeometry(distance, distance, up + down, 96, 1, true).translate(0, (up - down) / 2, 0), new THREE.MeshBasicNodeMaterial({ map: strip, side: THREE.BackSide }));
   walls.renderOrder = floor.renderOrder = 1; // Drawn last, so the hidden parts cost nothing.
   walls.frustumCulled = false; scene.add(walls);
-  return (camera) => { walls.visible = camera instanceof THREE.PerspectiveCamera; walls.position.copy(camera.position); };
+  return { setTable, follow: (camera) => { walls.visible = camera instanceof THREE.PerspectiveCamera; walls.position.copy(camera.position); } };
 }

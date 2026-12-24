@@ -103,11 +103,22 @@ export const MOTION = { control: 120, panel: 200, tile: 350, arrival: 600 };
 
 /** The playing table and the room behind it. Dark and warm, so the board stays the brightest thing in view. */
 export const ROOM = {
-  dark: "#120c09", mahogany: "#52291f", mahoganyDark: "#2a1410", mahoganyLight: "#7c4a37",
+  dark: "#120c09",
   wood: "#3b2015", woodLight: "#5c3521", woodDark: "#1f110b", wallpaper: "#1e2f27", damask: "#2c4236", brass: "#a07c3c",
   velvet: "#5e1f22", velvetDark: "#3d1216", stone: "#5a5046", stoneDark: "#3b342d", soot: "#0d0807", ember: "#d9601f", flame: "#ffc566", glow: "#ff9a3d", wax: "#e6d8b4",
   night: "#16233a", dusk: "#5d6a72", hills: ["#25382b", "#34462f"], books: ["#5b2320", "#2f4636", "#2b3a52", "#6a4a25", "#46284a", "#3a2a1e", "#7a5f3a"],
 };
+
+/** Kinds of playing table. Felt lies inside a wooden rim. */
+export const TABLES = {
+  mahogany: { name: "Mahogany", base: "#573228", dark: "#2f1c18", light: "#7f5445", planks: false, felt: null },
+  walnut: { name: "Walnut", base: "#4f3e36", dark: "#2a201b", light: "#786256", planks: false, felt: null },
+  oak: { name: "Honey oak", base: "#927659", dark: "#634a35", light: "#b39a7b", planks: false, felt: null },
+  ebony: { name: "Ebony", base: "#2f2b29", dark: "#191615", light: "#4d4642", planks: false, felt: null },
+  farmhouse: { name: "Farmhouse planks", base: "#6b5644", dark: "#3b2d22", light: "#92795f", planks: true, felt: null },
+  felt: { name: "Felt top", base: "#573228", dark: "#2f1c18", light: "#7f5445", planks: false, felt: "#4c2f2c" },
+};
+export type TableKind = keyof typeof TABLES;
 
 /** Degrees. Azimuth is where the camera or sun stands: 0 east, 90 north. The field of view is vertical. */
 export const VIEW = {

@@ -1,10 +1,10 @@
 // Builds the 3D board from placed tiles and meeples.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PLAYERS, TERRAIN, VIEW } from "../design/tokens.ts";
+import { PLAYERS, TERRAIN, type TableKind, VIEW } from "../design/tokens.ts";
 import { segments, tileType } from "../engine/tiles.ts";
 import { FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
-import { furnish } from "./room.ts";
+import { type Room, furnish } from "./room.ts";
 import { type Meeple, type PlacedTile, TILE, layout, segmentAt, standing } from "./layout.ts";
 
 /** Direction toward something seen at this azimuth and elevation, in degrees. */
@@ -46,8 +46,8 @@ export interface BoardScene {
   show(view: View): void;
   /** Lets the newest tile come down and fade in, from 0 (above the board and clear) to 1 (in place). */
   arrive(progress: number): void;
-  /** Call before drawing with a camera. */
-  follow(camera: THREE.Camera): void;
+  /** Missing on a plain surface. Call its `follow` before drawing. */
+  room: Room | undefined;
   /** Frames one tile in a color, or none. */
   frame(tile: number | null, color?: string): void;
   highlight(parts: readonly { tile: number; segment: string }[], color?: string): void;
@@ -56,8 +56,8 @@ export interface BoardScene {
   triangles(): number;
 }
 
-/** Prepares a board on which all these tiles can appear, in this order. It lies on a plain surface of this color, or on the table in the room. */
-export async function buildBoard(tiles: readonly PlacedTile[], seed: number, backdrop: string | "room"): Promise<BoardScene> {
+/** Prepares a board on which all these tiles can appear, in this order. It lies on a table in the room, or on a plain surface of this color. */
+export async function buildBoard(tiles: readonly PlacedTile[], seed: number, on: { table: TableKind } | { color: string }): Promise<BoardScene> {
   const pieces = layout(tiles, seed), models = await loadModels([...pieces.map((p) => p.model), "meeple"]);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(VIEW.sky.above, VIEW.sky.below, VIEW.sky.strength));
@@ -65,11 +65,11 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, bac
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   sun.shadow.autoUpdate = false; // The board only changes when a tile is placed.
   scene.add(sun, sun.target);
-  let follow = (_: THREE.Camera) => {};
-  if (backdrop === "room") follow = furnish(scene, areaOf(tiles));
+  let room: Room | undefined;
+  if ("table" in on) room = furnish(scene, areaOf(tiles), on.table);
   else {
-    scene.background = new THREE.Color(backdrop);
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: backdrop, roughness: 1 }));
+    scene.background = new THREE.Color(on.color);
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: on.color, roughness: 1 }));
     table.receiveShadow = true; scene.add(table);
   }
 
@@ -206,5 +206,5 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, bac
   }
 
   const triangles = () => kinds.reduce((n, { mesh }) => n + (mesh.geometry.getIndex()!.count / 3) * mesh.count, 0);
-  return { scene, show, arrive, follow, frame, highlight, pick, triangles };
+  return { scene, show, arrive, room, frame, highlight, pick, triangles };
 }
