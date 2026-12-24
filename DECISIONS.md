@@ -123,3 +123,11 @@ Decision: All statistics first average the games of a deck, then compare decks. 
 Evidence: On made-up data with four fully dependent games per deck, 95% intervals per deck contained the truth 94.7% of the time, and intervals per game 66%.
 Alternatives: Resampling decks many times (slower, same answer at these sizes). Statistics packages (a new dependency for about 150 lines).
 Trade-offs: At least 30 decks are needed for an interval.
+
+## D-014 — The site is plain HTML written from the result data (2026-12-23)
+
+Status: accepted
+Context: The first public pages need text, two charts and the replay, and their numbers must not drift from the results.
+Decision: A script writes the reading pages as static HTML from one data file, and esbuild bundles the replay. Tests compare the data file with the findings report, and with the raw games where those exist.
+Alternatives: Vite, as planned (it brings esbuild or a similar bundler plus a second development server, and `npm run view` already serves the source). Drawing the pages in the browser (slower, and empty without scripts).
+Trade-offs: No automatic page reload while editing.

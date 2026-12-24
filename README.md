@@ -1,10 +1,10 @@
 # Carcassonne Research Lab
 
-What makes a strategy effective in the tile-laying game Carcassonne? This project looks for answers by simulating large numbers of games, and will present them on a site built around a 3D miniature board.
+What makes a strategy effective in the tile-laying game Carcassonne? This project looks for answers by simulating large numbers of games, and presents them on a site built around a 3D miniature board.
 
-**Status:** foundation. The rules, data formats and tile catalog exist. The game engine is next.
+**First findings:** in 330,000 games between simple computer players, combining strategic ideas clearly beat using any one of them, and holding the opponent back was worth more than its points suggest. Read [the full report](docs/findings-1.md).
 
-![All 24 tile types](docs/tile-sheet.svg)
+![A finished game on the 3D board](docs/images/board.jpg)
 
 ## Run the checks
 
@@ -15,7 +15,7 @@ npm install
 npm run gate
 ```
 
-`npm run tile-sheet` redraws the image above from the tile data.
+`npm run view` opens the replay on your computer. `npm run site` builds the public site into `_site/`.
 
 ## Documents
 

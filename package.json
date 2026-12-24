@@ -17,6 +17,7 @@
     "lock": "node scripts/locks.ts write",
     "experiment": "node scripts/experiment.ts",
     "view": "node scripts/view.ts",
+    "site": "node scripts/site.ts",
     "tile-sheet": "node scripts/tile-sheet.ts",
     "style-guide": "node scripts/style-guide.ts"
   },
@@ -24,6 +25,7 @@
     "@types/node": "^24.19.5",
     "@types/three": "0.188.0",
     "ajv": "^8.20.0",
+    "esbuild": "0.28.2",
     "typescript": "^7.1.2"
   },
   "dependencies": {

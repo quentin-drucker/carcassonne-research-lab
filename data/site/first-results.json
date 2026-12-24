@@ -1,0 +1,278 @@
+{
+ "format": "first-results/1",
+ "sources": [
+  "results/tournament-1.json",
+  "results/seats-random-2.json",
+  "results/seats-greedy-2.json",
+  "results/seats-balanced-2.json",
+  "results/seats-balanced-3.json",
+  "results/seats-balanced-4.json",
+  "results/seats-balanced-5.json"
+ ],
+ "tournament": {
+  "decks": 5000,
+  "games": 150000,
+  "agents": [
+   "balanced",
+   "blocker",
+   "builder",
+   "saver",
+   "greedy",
+   "random"
+  ],
+  "pairs": [
+   {
+    "a": "random",
+    "b": "greedy",
+    "share": 0.0004,
+    "low": 1e-05,
+    "high": 0.00079
+   },
+   {
+    "a": "random",
+    "b": "saver",
+    "share": 0.0,
+    "low": 0,
+    "high": 0.0006
+   },
+   {
+    "a": "random",
+    "b": "builder",
+    "share": 0.0001,
+    "low": 0,
+    "high": 0.0003
+   },
+   {
+    "a": "random",
+    "b": "blocker",
+    "share": 0.0,
+    "low": 0,
+    "high": 0.0006
+   },
+   {
+    "a": "random",
+    "b": "balanced",
+    "share": 0.0,
+    "low": 0,
+    "high": 0.0006
+   },
+   {
+    "a": "greedy",
+    "b": "saver",
+    "share": 0.47315,
+    "low": 0.46366,
+    "high": 0.48264
+   },
+   {
+    "a": "greedy",
+    "b": "builder",
+    "share": 0.3645,
+    "low": 0.35556,
+    "high": 0.37344
+   },
+   {
+    "a": "greedy",
+    "b": "blocker",
+    "share": 0.3371,
+    "low": 0.32828,
+    "high": 0.34592
+   },
+   {
+    "a": "greedy",
+    "b": "balanced",
+    "share": 0.15285,
+    "low": 0.14606,
+    "high": 0.15964
+   },
+   {
+    "a": "saver",
+    "b": "builder",
+    "share": 0.36105,
+    "low": 0.35207,
+    "high": 0.37003
+   },
+   {
+    "a": "saver",
+    "b": "blocker",
+    "share": 0.4418,
+    "low": 0.43244,
+    "high": 0.45116
+   },
+   {
+    "a": "saver",
+    "b": "balanced",
+    "share": 0.1423,
+    "low": 0.13573,
+    "high": 0.14887
+   },
+   {
+    "a": "builder",
+    "b": "blocker",
+    "share": 0.4582,
+    "low": 0.44887,
+    "high": 0.46753
+   },
+   {
+    "a": "builder",
+    "b": "balanced",
+    "share": 0.285,
+    "low": 0.27667,
+    "high": 0.29333
+   },
+   {
+    "a": "blocker",
+    "b": "balanced",
+    "share": 0.2612,
+    "low": 0.25306,
+    "high": 0.26934
+   }
+  ],
+  "points": {
+   "greedy": 86.41,
+   "saver": 90.98,
+   "builder": 93.97,
+   "blocker": 86.44,
+   "balanced": 102.49
+  }
+ },
+ "seats": [
+  {
+   "agent": "random",
+   "players": 2,
+   "decks": 10000,
+   "games": 20000,
+   "seats": [
+    {
+     "share": 0.50577,
+     "low": 0.49885,
+     "high": 0.5127
+    },
+    {
+     "share": 0.49423,
+     "low": 0.4873,
+     "high": 0.50115
+    }
+   ]
+  },
+  {
+   "agent": "greedy",
+   "players": 2,
+   "decks": 10000,
+   "games": 20000,
+   "seats": [
+    {
+     "share": 0.55083,
+     "low": 0.54359,
+     "high": 0.55806
+    },
+    {
+     "share": 0.44917,
+     "low": 0.44194,
+     "high": 0.45641
+    }
+   ]
+  },
+  {
+   "agent": "balanced",
+   "players": 2,
+   "decks": 10000,
+   "games": 20000,
+   "seats": [
+    {
+     "share": 0.53675,
+     "low": 0.52942,
+     "high": 0.54408
+    },
+    {
+     "share": 0.46325,
+     "low": 0.45592,
+     "high": 0.47058
+    }
+   ]
+  },
+  {
+   "agent": "balanced",
+   "players": 3,
+   "decks": 10000,
+   "games": 30000,
+   "seats": [
+    {
+     "share": 0.35883,
+     "low": 0.35294,
+     "high": 0.36472
+    },
+    {
+     "share": 0.36645,
+     "low": 0.36054,
+     "high": 0.37236
+    },
+    {
+     "share": 0.27472,
+     "low": 0.26931,
+     "high": 0.28012
+    }
+   ]
+  },
+  {
+   "agent": "balanced",
+   "players": 4,
+   "decks": 10000,
+   "games": 40000,
+   "seats": [
+    {
+     "share": 0.26303,
+     "low": 0.25819,
+     "high": 0.26787
+    },
+    {
+     "share": 0.26944,
+     "low": 0.26453,
+     "high": 0.27436
+    },
+    {
+     "share": 0.28122,
+     "low": 0.27629,
+     "high": 0.28614
+    },
+    {
+     "share": 0.18631,
+     "low": 0.1821,
+     "high": 0.19052
+    }
+   ]
+  },
+  {
+   "agent": "balanced",
+   "players": 5,
+   "decks": 10000,
+   "games": 50000,
+   "seats": [
+    {
+     "share": 0.28596,
+     "low": 0.28123,
+     "high": 0.29069
+    },
+    {
+     "share": 0.14766,
+     "low": 0.14409,
+     "high": 0.15124
+    },
+    {
+     "share": 0.158,
+     "low": 0.15432,
+     "high": 0.16169
+    },
+    {
+     "share": 0.19365,
+     "low": 0.18967,
+     "high": 0.19764
+    },
+    {
+     "share": 0.21472,
+     "low": 0.21053,
+     "high": 0.21891
+    }
+   ]
+  }
+ ]
+}

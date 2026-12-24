@@ -13,7 +13,10 @@ import { buildBoard, createRenderer, direction } from "./scene.ts";
 const query = new URLSearchParams(location.search), picture = query.get("picture");
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const send = (data: object) => fetch("/result", { method: "POST", body: JSON.stringify(data) });
-if (picture) addEventListener("unhandledrejection", (e) => void send({ error: String(e.reason?.stack ?? e.reason) }));
+addEventListener("unhandledrejection", (e) => {
+  if (picture) void send({ error: String(e.reason?.stack ?? e.reason) });
+  else if ($("#wait")) $("#wait").textContent = "The board could not be loaded. Reload the page to try again.";
+});
 
 const fixed = { diorama: DIORAMA, all: ALL_TILES }[query.get("board") ?? ""];
 document.documentElement.style.cssText = cssVariables(THEMES.analysis);
@@ -29,6 +32,8 @@ view.prepend(canvas);
 canvas.tabIndex = 0; canvas.setAttribute("role", "application");
 canvas.setAttribute("aria-label", "3D board. Arrow keys choose a tile, Enter goes through its features, plus and minus zoom, Q and E turn the board, Escape clears the choice.");
 const started = performance.now(), board = await buildBoard(tiles, 7, record ? { table } : { color: THEMES.reading.page });
+
+$("#wait").remove();
 
 let stale = true;
 const redraw = () => { stale = true; };

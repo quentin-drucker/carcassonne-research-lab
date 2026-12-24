@@ -1,9 +1,9 @@
-"""Writes the tables of docs/findings-1.md from the finished runs, as fixed in docs/analysis-plan-1.md.
+"""Writes the tables of docs/findings-1.md and the numbers of the results page from the finished runs, as fixed in docs/analysis-plan-1.md.
 
 python analysis/first_results.py          print the tables
-python analysis/first_results.py write    put them into the document
+python analysis/first_results.py write    put them into the document, and write data/site/first-results.json
 """
-import math, sys
+import json, math, sys
 from itertools import combinations
 from pathlib import Path
 from statistics import fmean
@@ -12,6 +12,7 @@ import stats
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCUMENT = ROOT / "docs/findings-1.md"
+PAGE = ROOT / "data/site/first-results.json"
 
 
 def percent(value): return f"{100 * value:.1f}%"
@@ -79,6 +80,23 @@ def seats():
             "lead": table(["Agent", "Players", "First seat's points minus the average of the others"], lead)}
 
 
+def page():
+    """The same results as numbers, for the site."""
+    manifest, decks = stats.load(ROOT / "results/tournament-1.json")
+    names = [a["name"] for a in manifest["agents"]]
+    part = lambda samples: dict(zip(("share", "low", "high"), (round(v, 5) for v in stats.interval(samples, 0, 1))))
+    pairs = [{"a": names[a], "b": names[b], **part(stats.head_to_head(decks, a, b))} for a, b in combinations(range(len(names)), 2)]
+    mean = lambda n: fmean(p["share"] if p["a"] == n else 1 - p["share"] for p in pairs if n in (p["a"], p["b"]))
+    games = [g for d in decks for g in d]; random = names.index("random")
+    points = lambda e: round(fmean(g["scores"][g["seats"].index(e)] for g in games if e in g["seats"] and random not in g["seats"]), 2)
+    rows = []
+    for name, k in SEATS:
+        seat_decks = stats.load(ROOT / f"results/seats-{name}-{k}.json")[1]
+        rows.append({"agent": name, "players": k, "decks": len(seat_decks), "games": sum(map(len, seat_decks)), "seats": [part(stats.seat_shares(seat_decks, s)) for s in range(k)]})
+    return {"format": "first-results/1", "sources": ["results/tournament-1.json", *(f"results/seats-{n}-{k}.json" for n, k in SEATS)],
+            "tournament": {"decks": len(decks), "games": len(games), "agents": sorted(names, key=mean, reverse=True), "pairs": pairs, "points": {n: points(e) for e, n in enumerate(names) if e != random}}, "seats": rows}
+
+
 def fill(text, parts):
     for name, content in parts.items():
         start, end = f"<!-- {name} -->\n", f"\n<!-- /{name} -->"
@@ -91,5 +109,6 @@ if __name__ == "__main__":
     parts = {**tournament(), **seats()}
     if sys.argv[1:] == ["write"]:
         DOCUMENT.write_text(fill(DOCUMENT.read_text("utf8"), parts), "utf8", newline="\n"); print(f"wrote {DOCUMENT.name}")
+        PAGE.parent.mkdir(exist_ok=True); PAGE.write_text(json.dumps(page(), indent=1) + "\n", "utf8", newline="\n"); print(f"wrote {PAGE.name}")
     else:
         for name, content in parts.items(): print(f"\n{name}\n\n{content}")

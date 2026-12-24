@@ -4,7 +4,9 @@
 
 ## Now
 
-- [ ] 4.5 The first public page, then Gate 4
+- [ ] Results and replays for 3 to 5 players, by [analysis plan 2](docs/analysis-plan-2.md)
+- [ ] Playing against the computer players on the same board
+- [ ] Gate 4: Quentin reviews the site, then the repository and the site go public
 
 ## Later
 
@@ -15,6 +17,7 @@
 
 ## Done
 
+- 2026-12-23: 4.5 Site with overview, results and replay, 6.1 MB in all. Checked at desktop and phone sizes. Its numbers are tested against the findings report and the raw games
 - 2026-12-23: 4.4 Replay: play, step, jump, speed. Every step is rebuilt from the start, and jumping draws the same picture as stepping
 - 2026-12-23: 4.3 Camera, tile and feature selection by mouse, touch and keyboard. Quentin chose the table (honey oak, joined boards) and the room. A full board takes 15 ms per frame on the Intel chip, with large windows drawn a little softer
 - 2026-12-23: 4.2 Full boards from recorded games. The engine rebuilds every position, and it matches all 71 recorded states
