@@ -6,7 +6,6 @@
 
 - [ ] Results and replays for 3 to 5 players, by [analysis plan 2](docs/analysis-plan-2.md)
 - [ ] 6.1 to 6.3 (pulled forward at Quentin's request): players that think ahead, tested by [analysis plan 3](docs/analysis-plan-3.md)
-- [ ] Playing against the computer players on the same board
 - [ ] Gate 4: Quentin reviews the site, then the repository and the site go public
 
 ## Later
@@ -18,6 +17,7 @@
 
 ## Done
 
+- 2026-12-23: Play against 1 to 4 computer players on the 3D board, with mouse, touch or buttons. The game is saved in the browser, and a finished one can be replayed. Played to the end against master; phone layout checked at an emulated 375 × 812
 - 2026-12-23: 4.5 Site with overview, results and replay, 6.1 MB in all. Checked at desktop and phone sizes. Its numbers are tested against the findings report and the raw games
 - 2026-12-23: 4.4 Replay: play, step, jump, speed. Every step is rebuilt from the start, and jumping draws the same picture as stepping
 - 2026-12-23: 4.3 Camera, tile and feature selection by mouse, touch and keyboard. Quentin chose the table (honey oak, joined boards) and the room. A full board takes 15 ms per frame on the Intel chip, with large windows drawn a little softer

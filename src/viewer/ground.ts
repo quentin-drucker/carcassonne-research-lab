@@ -121,6 +121,22 @@ export function groundPainter(models: ReadonlyMap<string, THREE.BufferGeometry>,
   };
 }
 
+/** A small drawing of one tile, for the panel beside the board. */
+export function tilePicture(tile: string, rotation: PlacedTile["rotation"]): HTMLCanvasElement {
+  const t: PlacedTile = { tile, x: 0, y: 0, rotation }, type = tileType(tile), [canvas, c] = layer(areaOf([t]), 16);
+  c.fillStyle = TERRAIN.grass; c.fillRect(-5, -5, 10, 10); c.lineJoin = "round";
+  for (const [width, color] of [[1.5, TERRAIN.soil], [1.05, TERRAIN.road]] as const) for (const { sides } of type.roads) { c.lineWidth = width; c.strokeStyle = color; c.beginPath(); roadLine(sides).forEach((p) => c.lineTo(...toBoard(t, p))); c.stroke(); }
+  for (const { sides, pennants } of type.cities) {
+    const { rings, walls } = cityShape(sides);
+    trace(c, t, rings); c.fillStyle = TERRAIN.cityFloor; c.fill("evenodd");
+    c.lineWidth = 0.55; c.strokeStyle = TERRAIN.timber; for (const w of walls) { c.beginPath(); w.forEach((p) => c.lineTo(...toBoard(t, p))); c.stroke(); }
+    if (pennants) { const spots = rings[0]!, m = sides.length === 2 && walls.length === 1 ? spots.reduce((a, p) => [a[0] + p[0] / 3, a[1] + p[1] / 3] as const, [0, 0] as Point) : [0, 0] as Point, [x, z] = toBoard(t, m); c.fillStyle = TERRAIN.roof; c.beginPath(); c.moveTo(x - 0.9, z - 1); c.lineTo(x + 0.9, z - 1); c.lineTo(x + 0.9, z + 0.3); c.lineTo(x, z + 1.2); c.lineTo(x - 0.9, z + 0.3); c.fill(); }
+  }
+  if (type.roads.length > 1) { c.fillStyle = TERRAIN.soil; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); }
+  if (type.monastery) { c.fillStyle = TERRAIN.roof; c.strokeStyle = TERRAIN.stone; c.lineWidth = 0.5; c.beginPath(); c.moveTo(0, -2.2); c.lineTo(1.8, -0.4); c.lineTo(1.8, 1.8); c.lineTo(-1.8, 1.8); c.lineTo(-1.8, -0.4); c.closePath(); c.fill(); c.stroke(); }
+  return canvas;
+}
+
 /** One city, road, field or monastery yard as a flat shape in one color, clear everywhere else. */
 export function featureMask(t: PlacedTile, segment: string, color: string): THREE.CanvasTexture {
   const [canvas, c] = layer(areaOf([t]), 32), type = tileType(t.tile), n = Number(segment[1]);

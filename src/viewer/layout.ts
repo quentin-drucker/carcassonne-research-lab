@@ -246,10 +246,18 @@ export function meepleSpot(placed: PlacedTile, segment: string, player: number):
 
 const within = (random: Random, reach: number): Point => [(random() * 2 - 1) * reach, (random() * 2 - 1) * reach];
 
+const known = new Map<string, Piece[]>();
+/** Pieces are worked out once per placed tile, so a growing board keeps the very same ones. */
+function piecesOf(t: PlacedTile, seed: number, i: number): Piece[] {
+  const key = [t.tile, t.x, t.y, t.rotation, seed, i].join();
+  if (!known.has(key)) known.set(key, tilePieces(t, seed, i));
+  return known.get(key)!;
+}
+
 /** Every piece on the board, in the order the tiles were placed. Neighboring tiles share the towers on their corners. */
 export function layout(tiles: readonly PlacedTile[], seed: number): Piece[] {
   const towers = new Set<string>();
-  return tiles.flatMap((t, i) => tilePieces(t, seed, i)).filter((p) => {
+  return tiles.flatMap((t, i) => piecesOf(t, seed, i)).filter((p) => {
     if (p.model !== "tower") return true;
     const key = `${Math.round(p.x * 10)},${Math.round(p.z * 10)}`;
     return !towers.has(key) && towers.add(key);

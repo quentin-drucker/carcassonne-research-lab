@@ -37,7 +37,7 @@ function page(root: string, current: string, heading: string, description: strin
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${heading}</title><meta name="description" content="${description}">
 <link rel="stylesheet" href="${root}site.css"><style>:root{${cssVariables(THEMES.reading)}}</style>
-<header><a class="home" href="${root}">Carcassonne Research Lab</a><nav aria-label="Site">${link("", "Overview")}${link("replay/", "Replay")}${link("results/", "Results")}</nav></header>
+<header><a class="home" href="${root}">Carcassonne Research Lab</a><nav aria-label="Site">${link("", "Overview")}${link("replay/", "Replay")}${link("replay/?play", "Play")}${link("results/", "Results")}</nav></header>
 <main>${body}</main>
 <footer><p>An independent, unofficial research project by Quentin Drucker. It is not affiliated with or endorsed by the game's designer or publishers. All artwork here is original.</p><p><a href="${REPOSITORY}">Code, data and methods on GitHub</a></p></footer>
 </html>

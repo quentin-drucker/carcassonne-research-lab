@@ -1,6 +1,7 @@
 /* The replay page. Colors come from the analysis theme in src/design/tokens.ts. */
 * { box-sizing: border-box }
 html, body { height: 100% }
+html { color-scheme: dark }
 body { margin: 0; display: flex; flex-direction: column; background: var(--page); color: var(--text); font: 400 18px/1.5 "Alegreya Sans", "Segoe UI", system-ui, sans-serif; font-variant-numeric: lining-nums tabular-nums }
 header { padding: 12px 24px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px }
 nav { display: flex; gap: 24px }
@@ -57,6 +58,20 @@ aside section + section { border-top: 1px solid var(--line); padding-top: 16px }
 .gains strong { margin-left: auto }
 #move { min-height: 100px }
 
+[hidden] { display: none !important }
+#yours { display: grid; gap: 12px }
+#yours h2 { margin: 0 }
+#yours label, #yours fieldset { display: grid; gap: 4px; color: var(--muted-text); border: 0; margin: 0; padding: 0; min-width: 0 }
+#yours legend { padding: 0; margin-bottom: 4px }
+#yours .hand { display: flex; align-items: center; gap: 12px }
+#yours canvas { width: 88px; height: 88px; border-radius: 6px; flex: none }
+.choices { display: flex; flex-wrap: wrap; gap: 4px }
+.choices button { display: flex; align-items: center; gap: 6px }
+.choices svg { width: 20px; height: 20px }
+#yours .quiet { background: none; border-color: var(--line) }
+
+.empty #replay, .empty aside section:not(#yours) { display: none }
+
 .bare header, .bare aside, .bare #replay, .bare .tools { display: none }
 .bare main { display: block; padding: 0 }
 .bare #view { height: 100%; border-radius: 0 }
@@ -74,3 +89,9 @@ aside section + section { border-top: 1px solid var(--line); padding-top: 16px }
   .name { font-size: 18px } #scores strong { font-size: 28px }
 }
 @media (max-width: 420px) { #replay label { font-size: 0 } #replay { gap: 6px } #replay select { font-size: 16px; padding: 0 4px } #scores li { column-gap: 8px } .supply { gap: 0 } .supply svg { width: 16px; height: 16px } }
+/* On a phone your turn comes right below the board, so you see both at once. */
+@media (max-width: 800px) {
+  .live main { grid-template: "view" 44svh "side" auto "replay" auto / 1fr }
+  .live header { padding-block: 4px; flex-wrap: nowrap } .live h1 { font-size: 18px } .live nav { gap: 16px }
+  .live aside { padding-top: 8px; gap: 16px } #yours { gap: 8px } #yours canvas { width: 52px; height: 52px }
+}

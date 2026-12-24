@@ -3,9 +3,9 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PLAYERS, TERRAIN, type TableKind, VIEW } from "../design/tokens.ts";
 import { segments, tileType } from "../engine/tiles.ts";
-import { FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
+import { type Area, FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
 import { type Room, furnish } from "./room.ts";
-import { type Meeple, type PlacedTile, TILE, layout, segmentAt, standing } from "./layout.ts";
+import { type Meeple, type Piece, type PlacedTile, TILE, layout, segmentAt, standing } from "./layout.ts";
 
 /** Direction toward something seen at this azimuth and elevation, in degrees. */
 export function direction(azimuth: number, elevation: number): THREE.Vector3 {
@@ -20,6 +20,8 @@ export async function createRenderer(options: ConstructorParameters<typeof THREE
   await renderer.init();
   return renderer;
 }
+
+const MODELS = ["bush", "cottage", "crops", "crossing", "fence", "gate", "hedge", "house", "keep", "meeple", "monastery", "road", "road-bend", "tower", "tree", "tree-small", "tree-tall", "tuft", "wall-1", "wall-2"];
 
 async function loadModels(names: Iterable<string>): Promise<Map<string, THREE.BufferGeometry>> {
   const loader = new GLTFLoader();
@@ -38,10 +40,19 @@ const HALF_MEEPLE = 0.85;
 /** How far above the board a new tile appears. */
 const DROP = 5;
 
-export interface View { count: number; meeples: readonly Meeple[]; scenery: boolean; /** Seen from straight above, where a standing meeple is only a thin bar. */ flat: boolean }
+export interface View { count: number; meeples: readonly Meeple[]; scenery: boolean; /** Seen from straight above, where a standing meeple is only a thin bar. */ flat: boolean; /** Kept free of scenery like the meeples, so they can be seen and chosen. */ spots?: readonly Meeple[] }
+
+/** Something a player can choose: a free place for the tile, or a spot for a meeple. */
+export type Offer = { x: number; y: number } | { segment: number };
 
 export interface BoardScene {
   scene: THREE.Scene;
+  /** Changes which tiles the board is made of. Tiles that stay keep their look. Call show() next. */
+  use(tiles: readonly PlacedTile[]): void;
+  /** Marks free places on the table, and spots for a meeple as see-through figures. The chosen one is solid. */
+  offer(places: readonly { x: number; y: number }[], spots: readonly Meeple[], chosen: number | null, color: string): void;
+  /** What is offered under a ray, or null. */
+  pickOffer(ray: THREE.Raycaster): Offer | null;
   /** Shows the first `count` tiles. The result depends only on the view, not on what was shown before. */
   show(view: View): void;
   /** Lets the newest tile come down and fade in, from 0 (above the board and clear) to 1 (in place). */
@@ -56,9 +67,10 @@ export interface BoardScene {
   triangles(): number;
 }
 
-/** Prepares a board on which all these tiles can appear, in this order. It lies on a table in the room, or on a plain surface of this color. */
-export async function buildBoard(tiles: readonly PlacedTile[], seed: number, on: { table: TableKind } | { color: string }): Promise<BoardScene> {
-  const pieces = layout(tiles, seed), models = await loadModels([...pieces.map((p) => p.model), "meeple"]);
+/** Prepares a board on which all these tiles can appear, in this order. It lies on a table in the room, under this area if given, or on a plain surface of this color. */
+export async function buildBoard(first: readonly PlacedTile[], seed: number, on: { table: TableKind; area?: Area } | { color: string }): Promise<BoardScene> {
+  const models = await loadModels(MODELS);
+  let tiles: readonly PlacedTile[] = [], pieces: Piece[] = [], number = new Map<Piece, number>();
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(VIEW.sky.above, VIEW.sky.below, VIEW.sky.strength));
   const sun = new THREE.DirectionalLight(VIEW.sun.color, VIEW.sun.strength);
@@ -66,63 +78,81 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, on:
   sun.shadow.autoUpdate = false; // The board only changes when a tile is placed.
   scene.add(sun, sun.target);
   let room: Room | undefined;
-  if ("table" in on) room = furnish(scene, areaOf(tiles), on.table);
+  if ("table" in on) room = furnish(scene, on.area ?? areaOf(first), on.table);
   else {
     scene.background = new THREE.Color(on.color);
     const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: on.color, roughness: 1 }));
     table.receiveShadow = true; scene.add(table);
   }
 
-  // One instanced mesh per model, with room for every piece of the finished board. They share one material: the paint is in the vertices.
-  const paint = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92 }), stretch = new THREE.Matrix4();
-  const places = new Map(pieces.map((p) => [p, new THREE.Matrix4().makeRotationY(p.turn).setPosition(p.x, 0, p.z).multiply(stretch.makeScale(p.stretch, 1, 1))]));
-  const kinds = [...Map.groupBy(pieces, (p) => p.model)].map(([name, list]) => {
-    const mesh = new THREE.InstancedMesh(models.get(name)!, paint, list.length);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    list.forEach((p, i) => mesh.setMatrixAt(i, places.get(p)!));
-    mesh.computeBoundingSphere(); // Of the finished board, so it stays right for every smaller one.
-    mesh.castShadow = name !== "tuft" && !name.startsWith("road"); mesh.receiveShadow = true; scene.add(mesh);
-    return { mesh, name, shown: list };
-  });
+  // One instanced mesh per model, with room for every piece of the board. They share one material: the paint is in the vertices.
+  const paint = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92 }), stretch = new THREE.Matrix4(), matrices = new WeakMap<Piece, THREE.Matrix4>();
+  const placeOf = (p: Piece): THREE.Matrix4 => {
+    if (!matrices.has(p)) matrices.set(p, new THREE.Matrix4().makeRotationY(p.turn).setPosition(p.x, 0, p.z).multiply(stretch.makeScale(p.stretch, 1, 1)));
+    return matrices.get(p)!;
+  };
+  let kinds: { mesh: THREE.InstancedMesh; name: string; shown: Piece[]; space: number }[] = [];
+  const large = first.length > 16 || "area" in on, paintTile = groundPainter(models, large ? 64 : 128), side = new THREE.MeshStandardNodeMaterial({ color: TERRAIN.soil, roughness: 1 });
+  const grounds: { mesh: THREE.Mesh; top: THREE.MeshStandardNodeMaterial; painted: string }[] = [];
 
-  const paintTile = groundPainter(models, tiles.length > 16 ? 64 : 128), side = new THREE.MeshStandardNodeMaterial({ color: TERRAIN.soil, roughness: 1 });
-  const grounds = tiles.map((t) => {
-    const top = new THREE.MeshStandardNodeMaterial({ roughness: 1 }), mesh = new THREE.Mesh(slab, [side, side, top, side, side, side]);
-    mesh.position.set(t.x * TILE, 0, -t.y * TILE); mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
-    return { mesh, top, painted: "" };
-  });
+  function use(next: readonly PlacedTile[]): void {
+    settle(); tiles = next; pieces = layout(tiles, seed); number = new Map(pieces.map((p, i) => [p, i]));
+    const groups = Map.groupBy(pieces, (p) => p.model);
+    for (const [name, list] of groups) {
+      let kind = kinds.find((k) => k.name === name);
+      if (!kind || kind.space < list.length) {
+        if (kind) { scene.remove(kind.mesh); kind.mesh.dispose(); kinds = kinds.filter((k) => k !== kind); }
+        const space = kinds.length && tiles !== first ? 2 * list.length : list.length, mesh = new THREE.InstancedMesh(models.get(name)!, paint, space);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.castShadow = name !== "tuft" && !name.startsWith("road"); mesh.receiveShadow = true; scene.add(mesh);
+        kinds.push(kind = { mesh, name, shown: [], space });
+      }
+      list.forEach((p, i) => kind.mesh.setMatrixAt(i, placeOf(p)));
+      kind.mesh.count = list.length; kind.mesh.computeBoundingSphere(); // Of all these tiles, so it stays right while fewer are shown.
+    }
+    tiles.forEach((t, i) => {
+      if (!grounds[i]) {
+        const top = new THREE.MeshStandardNodeMaterial({ roughness: 1 }), mesh = new THREE.Mesh(slab, [side, side, top, side, side, side]);
+        mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); grounds.push({ mesh, top, painted: "" });
+      }
+      grounds[i]!.mesh.position.set(t.x * TILE, 0, -t.y * TILE);
+    });
+    for (const g of grounds) g.mesh.visible = false;
+  }
 
   const people = new THREE.Group(); scene.add(people);
   const cloth = PLAYERS.map(({ color }) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6 }));
   const toward = THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7; // Standing meeples face the camera. Lying ones rest on their back with the head pointing away.
   let now: View = { count: 0, meeples: [], scenery: true, flat: false };
 
+  function figure(m: Meeple, material: THREE.Material, flat: boolean): THREE.Mesh {
+    const mesh = new THREE.Mesh(models.get("meeple")!, material), lies = m.lying || flat, slide = lies ? HALF_MEEPLE : 0;
+    mesh.position.set(m.x + slide * Math.sin(toward), m.lying ? 0.24 : flat ? 1.8 : 0.02, m.z + slide * Math.cos(toward));
+    mesh.rotation.set(lies ? -Math.PI / 2 : 0, toward, 0, "YXZ");
+    return mesh;
+  }
+
   function show(view: View): void {
     settle(); now = view;
-    const shown = standing(pieces, view.count, view.meeples).filter((p) => view.scenery || !p.scenery), groups = Map.groupBy(shown, (p) => p.model);
+    const shown = standing(pieces, view.count, [...view.meeples, ...(view.spots ?? [])]).filter((p) => view.scenery || !p.scenery), groups = Map.groupBy(shown, (p) => p.model);
     for (const kind of kinds) {
       kind.shown = groups.get(kind.name) ?? [];
-      kind.shown.forEach((p, i) => kind.mesh.setMatrixAt(i, places.get(p)!));
+      kind.shown.forEach((p, i) => kind.mesh.setMatrixAt(i, placeOf(p)));
       kind.mesh.count = kind.shown.length; kind.mesh.visible = kind.shown.length > 0; kind.mesh.instanceMatrix.needsUpdate = true;
     }
-    const shading = shown.filter((p) => !FLAT.has(p.model)), number = new Map(pieces.map((p, i) => [p, i]));
+    const shading = shown.filter((p) => !FLAT.has(p.model));
     grounds.forEach((g, i) => {
-      g.mesh.visible = i < view.count; g.mesh.position.y = 0;
+      g.mesh.visible = i < view.count && i < tiles.length; g.mesh.position.y = 0;
       if (!g.mesh.visible) return;
       const t = tiles[i]!, near = shading.filter((p) => Math.max(Math.abs(p.x - t.x * TILE), Math.abs(p.z + t.y * TILE)) < TILE / 2 + REACH);
-      const wanted = near.map((p) => number.get(p)).join();
+      const wanted = [t.tile, t.x, t.y, t.rotation, ...near.map((p) => number.get(p))].join();
       if (g.top.map && g.painted === wanted) return; // Only tiles whose surroundings changed are painted again.
       const texture = paintTile(t, near, (g.top.map as THREE.CanvasTexture | null) ?? undefined);
       if (!g.top.map) { g.top.map = texture; g.top.needsUpdate = true; }
       g.painted = wanted;
     });
     people.clear();
-    for (const m of view.meeples) {
-      const mesh = new THREE.Mesh(models.get("meeple")!, cloth[m.player]!), lies = m.lying || view.flat, slide = lies ? HALF_MEEPLE : 0;
-      mesh.position.set(m.x + slide * Math.sin(toward), m.lying ? 0.24 : view.flat ? 1.8 : 0.02, m.z + slide * Math.cos(toward));
-      mesh.rotation.set(lies ? -Math.PI / 2 : 0, toward, 0, "YXZ");
-      mesh.castShadow = mesh.receiveShadow = true; mesh.userData = m; people.add(mesh);
-    }
+    for (const m of view.meeples) { const mesh = figure(m, cloth[m.player]!, view.flat); mesh.castShadow = mesh.receiveShadow = true; mesh.userData = m; people.add(mesh); }
     drawShadows();
   }
 
@@ -147,7 +177,7 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, on:
       const folk = (people.children as THREE.Mesh[]).filter((m) => Math.round(m.userData.x / TILE) === t.x && Math.round(-m.userData.z / TILE) === t.y), height = folk.map((m) => m.position.y);
       const full = kinds.map((k) => k.mesh.count);
       for (const { mesh, shown } of kinds) for (let i = shown.length - 1; i >= 0 && shown[i]!.tile === newest; i--) { // The newest tile's pieces are the last ones of every kind.
-        const copy = new THREE.Mesh(mesh.geometry, thin.paint); copy.matrixAutoUpdate = false; copy.matrix.copy(places.get(shown[i]!)!); copy.receiveShadow = true;
+        const copy = new THREE.Mesh(mesh.geometry, thin.paint); copy.matrixAutoUpdate = false; copy.matrix.copy(placeOf(shown[i]!)); copy.receiveShadow = true;
         arriving.add(copy); mesh.count = i; mesh.visible = i > 0;
       }
       thin.top.map = top.map; thin.top.needsUpdate = true; ground.material = [thin.side, thin.side, thin.top, thin.side, thin.side, thin.side];
@@ -205,6 +235,26 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, on:
     return on(hit.point.x, hit.point.z);
   }
 
+  // Free places are flat plates on the table. Meeple spots are figures, solid when chosen.
+  const offers = new THREE.Group(), plate = new THREE.BoxGeometry(TILE - 0.6, 0.12, TILE - 0.6), plateEdge = new THREE.EdgesGeometry(plate); scene.add(offers);
+  const platePaint = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.24, depthWrite: false }), linePaint = new THREE.LineBasicNodeMaterial({ transparent: true, opacity: 0.9 });
+  const ghost = PLAYERS.map(({ color }) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6, transparent: true, opacity: 0.65 }));
+  function offer(free: readonly { x: number; y: number }[], spots: readonly Meeple[], chosen: number | null, color: string): void {
+    offers.clear(); platePaint.color.set(color); linePaint.color.set(color);
+    for (const { x, y } of free) {
+      const mesh = new THREE.Mesh(plate, platePaint); mesh.position.set(x * TILE, -0.6, -y * TILE); mesh.userData = { x, y };
+      mesh.add(new THREE.LineSegments(plateEdge, linePaint)); offers.add(mesh);
+    }
+    for (const m of spots) {
+      const mesh = figure(m, m.segment === chosen ? cloth[m.player]! : ghost[m.player]!, now.flat); mesh.userData = { segment: m.segment }; offers.add(mesh);
+    }
+  }
+  const pickOffer = (ray: THREE.Raycaster): Offer | null => {
+    const hits = ray.intersectObjects(offers.children, false);
+    return ((hits.find((h) => "segment" in h.object.userData) ?? hits[0])?.object.userData as Offer | undefined) ?? null;
+  };
+
   const triangles = () => kinds.reduce((n, { mesh }) => n + (mesh.geometry.getIndex()!.count / 3) * mesh.count, 0);
-  return { scene, show, arrive, room, frame, highlight, pick, triangles };
+  use(first);
+  return { scene, use, offer, pickOffer, show, arrive, room, frame, highlight, pick, triangles };
 }

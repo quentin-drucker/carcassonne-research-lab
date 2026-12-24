@@ -25,8 +25,12 @@ export async function buildSite(out: string): Promise<void> {
     build({ ...shared, entryPoints: ["src/site/site.css"], outdir: out, assetNames: "fonts/[name]" }),
     build({ ...shared, stdin: { contents: ["alegreya/latin-500", "alegreya-sans/latin-400", "alegreya-sans/latin-700"].map((f) => `@import "@fontsource/${f}.css";`).join("") + '@import "./replay.css";', loader: "css", resolveDir: "src/viewer" }, outfile: `${out}/app/viewer/replay.css`, assetNames: "../../fonts/[name]" }),
     // Two folders deep, like the source, because the viewer finds models and games relative to its own file.
-    build({ ...shared, entryPoints: ["src/viewer/main.ts"], outfile: `${out}/app/viewer/main.js`, format: "esm", target: "es2022" }),
+    build({ ...shared, entryPoints: ["src/viewer/main.ts", "src/viewer/thinker.ts"], outdir: `${out}/app/viewer`, format: "esm", target: "es2022" }),
   ]);
+  // esbuild leaves the address of the background script as it is, so it still names the source file.
+  const main = `${out}/app/viewer/main.js`, script = readFileSync(main, "utf8");
+  if (script.split("./thinker.ts").length !== 2) throw new Error("main.js should name ./thinker.ts once");
+  writeFileSync(main, script.replace("./thinker.ts", "./thinker.js"));
   cpSync("assets/models", `${out}/assets/models`, { recursive: true });
   cpSync("data/replays", `${out}/data/replays`, { recursive: true });
   cpSync("docs/images/board.jpg", `${out}/board.jpg`);
