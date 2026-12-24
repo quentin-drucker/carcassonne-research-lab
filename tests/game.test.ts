@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { cellOf, placementCell, placementRotation, xOf, yOf } from "../src/engine/board.ts";
-import { Game, NO_MEEPLE } from "../src/engine/game.ts";
-import { seededRandom, shuffled } from "../src/engine/random.ts";
+import { randomGame } from "../scripts/random-games.ts";
+import { cellOf, placementCell, placementRotation } from "../src/engine/board.ts";
+import { Game, NO_MEEPLE, winShares } from "../src/engine/game.ts";
+import { seededRandom } from "../src/engine/random.ts";
 import { START_TILE, TILES } from "../src/engine/tiles.ts";
-import { stateHash } from "../src/formats/canonical.ts";
-import type { GameRecord, Turn } from "../src/formats/record.ts";
 import { turnState } from "../src/formats/state.ts";
 
 const type = (id: string) => TILES.findIndex((t) => t.id === id);
-const DECK = TILES.flatMap((t, i) => Array<number>(t.count - (t.id === START_TILE ? 1 : 0)).fill(i));
 
 /** Segment on the last tile, by name. */
 function last(game: Game, name: string): number {
@@ -75,9 +69,7 @@ test("X8, G5: tied players both get all points", () => {
 
 test("X9, G6, G8: the majority gets the points once and every meeple returns", () => {
   const game = play(new Game(2), ...twoClaimedCaps);
-  // A meeple on the starting tile's city, which only a constructed position can have.
-  (game as unknown as { stand(segment: number, player: number): void }).stand(game.land.segmentsOf(0)[0]!, 0);
-  game.supply[0]!--;
+  stand(game, game.land.segmentsOf(0)[0]!, 0); // on the starting tile's city, which play cannot reach
   play(game, ["city-three-pennant", 0, 1, 2]);
   assert.deepEqual(result(game), [[10, 0], [7, 7]]);
 });
@@ -136,53 +128,58 @@ test("X15, G1: one tile completes a road, a city and a neighboring monastery", (
   assert.deepEqual(result(game), [[9, 7], [7, 7]]);
 });
 
-/** Random legal play. `each` runs after every finished turn. */
-function playRandom(seed: number, each: (game: Game, deckLeft: number) => void = () => {}): GameRecord {
-  const random = seededRandom(seed, "random-game");
-  const players = 2 + (seed % 4);
-  const game = new Game(players);
-  const deck = shuffled(DECK, random);
-  const turns: Turn[] = [];
-  let discarded: string[] = [];
-  const moves: number[] = [];
-  deck.forEach((tile, i) => {
-    const count = game.land.board.placements(tile, moves);
-    if (!count) return discarded.push(TILES[tile]!.id);
-    const move = moves[Math.floor(random() * count)]!;
-    const cell = placementCell(move);
-    const player = game.player;
-    game.place(tile, cell, placementRotation(move));
-    const options = game.land.segmentsOf(game.land.cells.length - 1).filter((s) => game.canClaim(s));
-    const claim = options.length && random() < 0.7 ? options[Math.floor(random() * options.length)]! : NO_MEEPLE;
-    const meeple = claim === NO_MEEPLE ? null : game.land.segmentName(claim);
-    game.finishTurn(claim);
-    const deckLeft = deck.length - i - 1;
-    turns.push({ player, discarded, tile: TILES[tile]!.id, x: xOf(cell), y: yOf(cell), rotation: placementRotation(move), meeple, stateHash: stateHash(turnState(game, deckLeft)) });
-    discarded = [];
-    each(game, deckLeft);
-  });
-  return {
-    format: "game-record/1", ruleset: "base-v1", seeds: { tiles: seed, agents: Array(players).fill(seed) }, agents: Array(players).fill({ name: "random", version: 1 }),
-    deck: deck.map((t) => TILES[t]!.id), turns, endDiscards: discarded, finalScores: game.scores, finalHash: "",
-  };
+const fieldAt = (id: string, rotation: number, port: number) => `f${TILES[type(id)]!.fields.findIndex((f) => f.ports.includes((port + 8 - 2 * rotation) % 8))}`;
+// The field north of an east-west road, found at the upper half of the tile's east side.
+const northOfRoad = fieldAt("road-straight", 1, 2);
+const northOfStart = fieldAt(START_TILE, 0, 2);
+function finish(game: Game) {
+  game.finishGame();
+  return result(game);
+}
+/** Puts a meeple anywhere, for positions that are hard to reach by play. */
+function stand(game: Game, segment: number, player: number): void {
+  (game as unknown as { stand(segment: number, player: number): void }).stand(segment, player);
+  game.supply[player]!--;
 }
 
-test("the independent Python checker agrees on every turn of random games", () => {
-  const games = Array.from({ length: 40 }, (_, seed) => playRandom(seed));
-  games[7]!.turns[30]!.stateHash = "0".repeat(64); // shows that the comparison really happens
-  const folder = mkdtempSync(join(tmpdir(), "carcassonne-"));
-  try {
-    const file = join(folder, "games.jsonl");
-    writeFileSync(file, games.map((g) => JSON.stringify(g)).join("\n"));
-    const run = spawnSync("python", ["oracle/check.py", file], { encoding: "utf8" });
-    assert.ifError(run.error);
-    const lines = run.stderr.trim().split(/\r?\n/);
-    // Final scoring is step 1.5. Until then the checker must object to every final hash, which also shows it replayed each game to the end.
-    assert.equal(lines.filter((l) => l.includes("FINAL_HASH")).length, games.length);
-    assert.deepEqual(lines.filter((l) => !l.includes("FINAL_")).map((l) => l.split(":")[0]), ["Game 8, turn 31, STATE_HASH"]);
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
+test("E2: an unfinished road", () => {
+  assert.deepEqual(finish(play(new Game(2), ["road-straight", 1, 0, 1, "r0"])), [[2, 0], [7, 7]]);
+});
+
+test("X6, E3: an unfinished city with a pennant", () => {
+  assert.deepEqual(finish(play(new Game(2), ["city-band-pennant", 0, 1, 1, "c0"], ["city-band", 0, 2, 1])), [[4, 0], [7, 7]]);
+});
+
+test("X16, E4: a monastery with five surrounding tiles", () => {
+  const game = play(new Game(2), ["monastery", 0, -1, 0, "m"], ["road-straight", 1, 0, 1], ["road-straight", -1, 0, 1], ["monastery", 1, -1, 0], ["monastery", -1, -1, 0]);
+  assert.deepEqual(finish(game), [[6, 0], [7, 7]]);
+});
+
+test("X17, E5: a field with two completed cities and one unfinished", () => {
+  const game = play(new Game(2), [START_TILE, 1, 0, 0, northOfStart], ["city-cap", 0, 1, 2], ["city-cap", 1, 1, 2], [START_TILE, -1, 0, 0]);
+  assert.deepEqual(finish(game), [[6, 0], [7, 7]]);
+});
+
+test("X18, E5: a city that borders one field on three tiles counts once", () => {
+  const game = play(new Game(2), ["road-straight", 1, 0, 1, northOfRoad], ["road-straight", -1, 0, 1], ["city-cap", 1, 1, 3], ["city-cap", -1, 1, 1], ["city-three", 0, 1, 2]);
+  assert.deepEqual(finish(game), [[3, 0], [7, 7]]);
+});
+
+test("X19, E6: one city counts for two separate fields", () => {
+  assert.deepEqual(finish(play(new Game(2), ["city-cap", 0, 1, 2, "f0"], ["road-straight", 1, 0, 1, northOfRoad])), [[3, 3], [7, 7]]);
+});
+
+test("X20, E7: a tie for a field", () => {
+  const game = play(new Game(2), ["road-straight", 1, 0, 1, northOfRoad], ["city-cap", 0, 1, 2], ["road-straight", 2, 0, 1], ["road-straight", -1, 0, 1]);
+  stand(game, game.land.segmentsOf(0).find((s) => game.land.segmentName(s) === northOfStart)!, 0);
+  for (const turn of [3, 4]) stand(game, game.land.segmentsOf(turn).find((s) => game.land.segmentName(s) === northOfRoad)!, 1);
+  assert.deepEqual(finish(game), [[3, 3], [7, 7]]);
+  assert.throws(() => game.place(0, cellOf(0, -1), 0));
+  assert.throws(() => game.finishGame());
+});
+
+test("X22, E8: three of four players tie", () => {
+  assert.deepEqual(winShares([50, 20, 50, 50]), [1 / 3, 0, 1 / 3, 1 / 3]);
 });
 
 test("undo restores meeples, scores and supply exactly, for whole and half turns", () => {
@@ -191,9 +188,17 @@ test("undo restores meeples, scores and supply exactly, for whole and half turns
     const history: string[] = [];
     const random = seededRandom(seed, "undo-game");
     let game!: Game;
-    playRandom(seed, (g) => {
+    randomGame(seed, (g) => {
       game = g;
+      if (g.final) {
+        g.undo();
+        assert.equal(everything(g), history.at(-1));
+        return;
+      }
       const now = everything(g);
+      g.finishGame();
+      g.undo();
+      assert.equal(everything(g), now);
       const tile = Math.floor(random() * TILES.length);
       const moves: number[] = [];
       const count = g.land.board.placements(tile, moves);

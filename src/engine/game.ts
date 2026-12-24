@@ -7,7 +7,7 @@ const START = TILES.findIndex((t) => t.id === START_TILE);
 export const NO_MEEPLE = -1;
 
 /**
- * Turns, meeples and scoring during the game (rules M1 to M6 and G1 to G8).
+ * Turns, meeples and all scoring (rules M1 to M6, G1 to G8 and E2 to E7).
  * A turn is place() and then finishTurn(). Either half can be undone, so a search can try meeples on a placed tile.
  */
 export class Game {
@@ -20,6 +20,8 @@ export class Game {
   placed = false;
   /** Meeples returned to supply, in order. */
   private readonly returned: { segment: number; player: number }[] = [];
+  /** Set by finishGame(), with what undo() needs to take it back. */
+  private ended: { returned: number; scores: number[] } | null = null;
   private readonly history: { claimed: number; returned: number; scores: number[] }[] = [];
 
   constructor(players: number) {
@@ -39,7 +41,13 @@ export class Game {
     return this.turn % this.scores.length;
   }
 
+  /** True after final scoring. */
+  get final(): boolean {
+    return this.ended !== null;
+  }
+
   place(type: number, cell: number, rotation: number): void {
+    if (this.final) throw new Error("the game is over");
     if (this.placed) throw new Error("finish the turn before placing another tile");
     this.land.place(type, cell, rotation);
     this.placed = true;
@@ -70,23 +78,39 @@ export class Game {
     }
   }
 
-  /** Takes back the placement if the turn is unfinished, otherwise the end of the last turn. */
+  /** Scores every meeple still on the board. Call it when no tile is left (rule E1), or to value an unfinished game. */
+  finishGame(): void {
+    if (this.placed || this.final) throw new Error("the game can end only once, between turns");
+    this.ended = { returned: this.returned.length, scores: [...this.scores] };
+    for (let segment = 0; segment < this.land.segmentLimit; segment++) if (this.owner[segment]! >= 0) this.score(segment);
+  }
+
+  /** Takes back final scoring, or the placement if the turn is unfinished, or else the end of the last turn. */
   undo(): void {
     if (this.placed) {
       this.land.undo();
       this.placed = false;
       return;
     }
+    if (this.ended) {
+      this.restore(this.ended);
+      this.ended = null;
+      return;
+    }
     const last = this.history.pop();
     if (!last) throw new Error("nothing to undo");
-    while (this.returned.length > last.returned) {
+    this.restore(last);
+    if (last.claimed !== NO_MEEPLE) this.lift(last.claimed);
+    this.placed = true;
+  }
+
+  private restore(before: { returned: number; scores: number[] }): void {
+    while (this.returned.length > before.returned) {
       const { segment, player } = this.returned.pop()!;
       this.supply[player]!--;
       this.stand(segment, player);
     }
-    if (last.claimed !== NO_MEEPLE) this.lift(last.claimed);
-    last.scores.forEach((score, i) => (this.scores[i] = score));
-    this.placed = true;
+    before.scores.forEach((score, i) => (this.scores[i] = score));
   }
 
   private stand(segment: number, player: number): void {
@@ -101,13 +125,16 @@ export class Game {
     this.supply[player]!++;
   }
 
-  /** Rules G2 to G4, for a completed feature. */
-  private completedPoints(segment: number): number {
+  /** Rules G2 to G4 for completed features, E2 to E5 for the rest. */
+  private points(segment: number): number {
     const { land } = this;
     const kind = land.kind(segment);
-    if (kind === "monastery") return RULES.completed.monastery;
-    if (kind === "road") return RULES.completed.roadPerTile * land.tileCount(segment);
-    return RULES.completed.cityPerTile * land.tileCount(segment) + RULES.completed.cityPerPennant * land.pennants(segment);
+    if (kind === "field") return RULES.fields.pointsPerCompletedCity * land.completedCities(segment);
+    const complete = land.isComplete(segment);
+    const tiles = land.tileCount(segment);
+    if (kind === "monastery") return complete ? RULES.completed.monastery : RULES.unfinished.monasteryBase + RULES.unfinished.monasteryPerNeighbor * (tiles - 1);
+    const values = complete ? RULES.completed : RULES.unfinished;
+    return kind === "road" ? values.roadPerTile * tiles : values.cityPerTile * tiles + values.cityPerPennant * land.pennants(segment);
   }
 
   /** Rules G5, G6 and G8. Does nothing if no meeple stands there, so a feature is never scored twice. */
@@ -116,7 +143,7 @@ export class Game {
     if (land.claims[land.feature(segment)] === 0) return;
     const counts = this.scores.map((_, player) => land.meeples(segment, player));
     const most = Math.max(...counts);
-    const points = this.completedPoints(segment);
+    const points = this.points(segment);
     counts.forEach((count, player) => {
       if (count === most) this.scores[player]! += points;
     });
@@ -127,4 +154,11 @@ export class Game {
       this.lift(s);
     }
   }
+}
+
+/** Rule E8: each of k tied winners receives 1/k of a win. */
+export function winShares(scores: number[]): number[] {
+  const best = Math.max(...scores);
+  const winners = scores.filter((s) => s === best).length;
+  return scores.map((s) => (s === best ? 1 / winners : 0));
 }
