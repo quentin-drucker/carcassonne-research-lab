@@ -88,3 +88,12 @@ Decision: Bake it. One top-down shade picture darkens the ground around everythi
 Evidence: 72 tiles on integrated Intel graphics at 2560 by 1600: baked 11.1 ms per frame, no shading 10.6, SSAO 23.5, GTAO 24.1. The limit for 60 frames per second is 16.7. The pictures are hard to tell apart. Details: `prototypes/2026-12-renderer-test/`.
 Alternatives: Live shading only on fast devices (two looks to maintain for little visible gain).
 Trade-offs: The shade picture must be redrawn around each new tile. Undersides, such as eaves, need shading in the models. Phones are not tested yet.
+
+## D-010 — Models are modeled stone by stone and painted, without textures (2026-12-23)
+
+Status: accepted
+Context: Quentin compared two options for each of four samples and chose column A: small stones, red clay tiles, separate leaves, plain meeples.
+Decision: `assets/kit.py` builds every model from separate stones, tiles, beams and leaves. Color, dark wash and light edges are stored in the vertex colors, so there are no texture files and all models share one material. Meeples are white and tinted by the viewer.
+Evidence: About 3.3 million triangles, estimated for a full 72-tile board, took 13.5 to 14.2 ms per frame on integrated Intel graphics at 2560 by 1600. The limit for 60 frames per second is 16.7.
+Alternatives: Large blocks, brown shingles, smooth trees, meeples with an emblem (all rejected by Quentin). Simpler models for distant views (not needed at this speed).
+Trade-offs: Meeples show their player by color alone on the board, so labels or overlays must repeat it with the emblem. If phones are too slow, simpler distant models come first.

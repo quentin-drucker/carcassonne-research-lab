@@ -10,7 +10,7 @@ addEventListener("error", (e) => post({ error: e.message }));
 addEventListener("unhandledrejection", (e) => post({ error: String(e.reason?.stack ?? e.reason) }));
 const shot = JSON.parse(new URLSearchParams(location.search).get("shot"));
 const [W, H] = shot.size ?? [1600, 1000];
-const renderer = new THREE.WebGPURenderer({ antialias: true });
+const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: shot.gpu ?? "high-performance" });
 renderer.setPixelRatio(shot.sharp ?? 1); renderer.setSize(W, H);
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 2 ** -0.1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -43,15 +43,26 @@ for (const [name, x, z, turn = 0, color] of shot.models) {
     triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
     o.material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92, color: color ?? "#ffffff" });
     o.castShadow = o.receiveShadow = true;
-    const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position);
-    for (const [blur, alpha] of [[0.45, 0.4], [0.12, 0.45]]) {
-      c.save(); c.filter = `blur(${blur * k}px)`; c.fillStyle = `rgba(40,25,10,${alpha})`; c.translate((x + size / 2) * k, (z + size / 2) * k); c.rotate((-turn * Math.PI) / 180);
-      if (/tower|tree/.test(name)) { c.beginPath(); c.arc(0, 0, (name.startsWith("tree") ? 0.42 : 0.5) * k, 0, 7); c.fill(); } else c.fillRect(b.min.x * k, b.min.z * k * (name.startsWith("house") ? 0.8 : 1), (b.max.x - b.min.x) * k, (b.max.z - b.min.z) * k * (name.startsWith("house") ? 0.8 : 1));
-      c.restore();
+    const p = o.geometry.attributes.position, index = o.geometry.index, foot = document.createElement("canvas"); foot.width = foot.height = 1024;
+    const f = foot.getContext("2d"); f.fillStyle = "rgb(40,25,10)"; f.translate(512, 512); f.scale(k, k);
+    if (!name.startsWith("road")) for (let i = 0; i < index.count; i += 3) { // The outline of everything near the ground, for the contact shade.
+      const v = [0, 1, 2].map((j) => index.getX(i + j)); if (Math.min(...v.map((j) => p.getY(j))) > 0.3) continue;
+      f.beginPath(); v.forEach((j) => f.lineTo(p.getX(j), p.getZ(j))); f.fill();
     }
+    c.save(); c.translate((x + size / 2) * k, (z + size / 2) * k); c.rotate((-turn * Math.PI) / 180);
+    for (const [blur, alpha] of [[0.4, 0.45], [0.1, 0.5]]) { c.filter = `blur(${blur * k}px)`; c.globalAlpha = alpha; c.drawImage(foot, -512, -512); }
+    c.restore();
   });
   model.position.set(x, 0, z); model.rotation.y = (turn * Math.PI) / 180; scene.add(model);
 }
+for (const [name, count] of shot.crowd ?? []) { // Spreads many copies over a 90 by 80 board, to measure speed.
+  const model = (await loader.loadAsync(`/assets/models/${name}.glb`)).scene; let mesh; model.traverse((o) => o.isMesh && (mesh = o));
+  const many = new THREE.InstancedMesh(mesh.geometry, new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92 }), count);
+  for (let i = 0; i < count; i++) many.setMatrixAt(i, new THREE.Matrix4().makeRotationY(random() * 6.3).setPosition((random() - 0.5) * 90, 0, (random() - 0.5) * 80));
+  many.castShadow = many.receiveShadow = true; many.computeBoundingSphere(); scene.add(many);
+  triangles += (mesh.geometry.index.count / 3) * count;
+}
+if (shot.crowd) sun.shadow.autoUpdate = false, sun.shadow.needsUpdate = true;
 const shade = new THREE.CanvasTexture(canvas); shade.colorSpace = THREE.SRGBColorSpace; shade.anisotropy = 8;
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: shot.ground, map: shade, roughness: 1 }));
 ground.receiveShadow = true; scene.add(ground);
@@ -61,6 +72,13 @@ camera.position.copy(angle(shot.azimuth ?? -52, shot.elevation ?? 37)).multiplyS
 if (shot.live) { const o = new OrbitControls(camera, renderer.domElement); o.target.copy(target); renderer.setAnimationLoop(() => { o.update(); renderer.render(scene, camera); }); }
 else {
   for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); renderer.render(scene, camera); }
-  await post({ triangles, picture: renderer.domElement.toDataURL("image/png") });
+  const times = [];
+  if (shot.crowd) {
+    const timer = new THREE.GPUTimer(renderer);
+    for (let i = 0; i < 90; i++) { await new Promise(requestAnimationFrame); timer.begin(); renderer.render(scene, camera); timer.end().then((r) => r && times.push(r.delta)); }
+    await new Promise((r) => setTimeout(r, 300)); times.sort((a, b) => a - b);
+  }
+  const card = renderer.backend.device?.adapterInfo?.description;
+  await post({ triangles, gpuMs: times[times.length >> 1], card, picture: renderer.domElement.toDataURL("image/png") });
 }
 </script>

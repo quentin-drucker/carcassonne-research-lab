@@ -5,7 +5,7 @@
 - `choices.jpg`: each model beside the rough version from step 2.1
 - `together.jpg`: all A, all B, and both at the size of the normal board view
 
-**Status: waiting for a choice.**
+**Result: A for everything** (Quentin, 2026-12-23). Column B was removed from the workshop. It remains in git, in the commit "Add first model samples with two options each".
 
 | Model | A | Triangles | B | Triangles |
 |---|---|---|---|---|
@@ -19,4 +19,4 @@
 
 **Limits:** speed on a full board is not measured yet. The grass is a stand-in. Both sample meeples carry the circle, although Gold's emblem is a square.
 
-**Run it again:** `node assets/build.ts`, `node prototypes/2026-12-model-samples/shoot.ts`, then `python prototypes/2026-12-model-samples/sheets.py <approved close-up>`.
+**Run it again:** check out that commit. The picture tool has since moved to `assets/preview/`.

@@ -153,9 +153,10 @@ def courses(m, place, length, height, course, wide, stone="stone", skip=None, sp
             s += w if s >= 0 or b < length else w
 
 
-def wall(name="wall", length=3.2, rough=True, seed=3):
+def wall(name, seed, length=0.92):
+    """A short piece, two battlements long. Curved walls are chains of these."""
     m = Model(name, seed); h, t = 0.86, 0.34
-    course, wide = (0.145, 0.27) if rough else (0.215, 0.44)
+    course, wide = 0.145, 0.27
     mortar = rgb("stone", 0.5)
     for side in (-1, 1):
         y = side * t / 2
@@ -177,9 +178,9 @@ def wall(name="wall", length=3.2, rough=True, seed=3):
     return m
 
 
-def tower(name="tower", rough=True, seed=8):
+def tower(name="tower", seed=8):
     m = Model(name, seed); h, r = 1.62, 0.47
-    course, wide = (0.15, 0.2) if rough else (0.215, 0.27)   # Flat stones on a round tower must be narrow.
+    course, wide = 0.15, 0.2   # Flat stones on a round tower must be narrow.
     mortar = rgb("stone", 0.5); n = 20
     ring = lambda k, z, q: Vector((q * math.cos(k * 2 * math.pi / n), q * math.sin(k * 2 * math.pi / n), z))
     taper = lambda z: r * (1.10 - 0.10 * min(1, z / 0.5))
@@ -219,145 +220,374 @@ def tower(name="tower", rough=True, seed=8):
     return m
 
 
-# --- house -------------------------------------------------------------------------------------------------------------
-def house(name="house", roof="tile", seed=4):
+# --- buildings ---------------------------------------------------------------------------------------------------------
+X, Y = Vector((1, 0, 0)), Vector((0, 1, 0))
+
+
+def sides(w, d, at=Vector()):
+    """The four walls of a w by d building: middle of the foot, direction along the wall, length."""
+    return ((at + Vector((0, -d / 2, 0)), X, w), (at + Vector((w / 2, 0, 0)), Y, d), (at + Vector((0, d / 2, 0)), -X, w), (at + Vector((-w / 2, 0, 0)), -Y, d))
+
+
+def beam(m, at, right, up, w, h):
+    m.block(at, right, up, w, h, 0.032, m.vary("timber", 0.12) * 1.12, 0.012, 0.003, 1.5)
+
+
+def window(m, at, right, w=0.17, h=0.22, shutters=False):
+    out = right.cross(UP)
+    m.block(at, right, UP, w + 0.07, h + 0.07, 0.03, m.vary("timber", 0.08) * 1.2, 0.012)
+    for x in (-1, 1):
+        for z in (-1, 1): m.block(at + out * 0.028 + right * (x * w / 4) + UP * (z * h / 4), right, UP, w / 2 - 0.014, h / 2 - 0.014, 0.004, rgb("#3a4a4a", m.r.uniform(0.75, 1.15)), 0.004, brush=1.1)
+    if shutters:
+        for s in (-1, 1): m.block(at + right * (s * (w / 2 + 0.085)), right, UP, 0.09, h + 0.05, 0.035, m.vary("tree", 0.08) * 0.95, 0.012, 0.002, 1.5)
+
+
+def door(m, at):
+    """Faces -y."""
+    m.block(at + UP * 0.21, X, UP, 0.32, 0.42, 0.045, m.vary("stone", 0.05) * 1.05, 0.02)
+    for k in range(3): m.block(at + Vector((-0.075 + k * 0.075, -0.043, 0.19)), X, UP, 0.072, 0.35, 0.012, m.vary("timber", 0.12) * 1.35, 0.008, 0.002, 1.4)
+    m.box(at + Vector((0, -0.1, 0)), (0.36, 0.17, 0.05), m.vary("stone", 0.05), 0, 0.015, 0.004)
+
+
+def clay(m):
+    return (m.vary("roof", 0.13) if m.r.random() < 0.8 else m.vary("roofDark", 0.1) * 1.15).lerp(DUST, 0.16) * 1.35
+
+
+def roof(m, w, d, z1, ridge, eave=0.12, over=0.12, at=Vector(), turn=0.0):
+    """Rows of curved clay tiles over a w by d building whose walls end at z1. The ridge runs along x, or along y with a quarter turn."""
+    spin = Matrix.Rotation(turn, 3, "Z"); RX, RY = spin @ X, spin @ Y
+    half = d / 2 + over; ze = z1 - ridge * over / half + 0.02; rl = w + 2 * eave
+    run = math.hypot(half, ridge); rows, wide = max(3, round(run / 0.1)), 0.125; step = run / rows
+    for s in (-1, 1):
+        right = RX * -s; up = (RY * (-s * half) + UP * ridge).normalized(); out = right.cross(up)
+        base = at + RY * (s * half) + UP * ze; under = -out * 0.05
+        L, R = base - right * rl / 2, base + right * rl / 2
+        m.face([L, R, R + up * run, L + up * run], rgb("roofDark", 0.5))
+        m.face([R + under, L + under, L + up * run + under, R + up * run + under], rgb("timber", 0.75))
+        m.face([L + under, R + under, R, L], rgb("timber", 1.1))
+        for row in range(rows):
+            x = -rl / 2 - (wide / 2 if row % 2 else 0)
+            while x < rl / 2 - 0.01:
+                a, b = max(-rl / 2, x), min(rl / 2, x + wide); x += wide
+                if b - a < 0.02: continue
+                lift = 0.05 + m.r.uniform(-0.008, 0.012); color = clay(m); g = 0.005
+                lo, hi = base + up * (row * step - 0.02 + m.r.uniform(-0.012, 0.008)), base + up * ((row + 1) * step + 0.02)
+                A, B = lo + right * (a + g) + out * lift, lo + right * (b - g) + out * lift
+                C, D = hi + right * (b - g) + out * 0.012, hi + right * (a + g) + out * 0.012
+                M, N = (A + B) / 2 + out * 0.026, (C + D) / 2 + out * 0.02
+                m.face([A, M, N, D], color * 1.04); m.face([M, B, C, N], color * 0.93)
+                m.face([A - out * 0.035, M - out * 0.03, M, A], color * 1.38); m.face([M - out * 0.03, B - out * 0.035, B, M], color * 1.3)
+        for e in (-1, 1):  # Barge boards along the gable.
+            m.block(base + right * (e * rl / 2) + up * run / 2 - out * 0.012, up * e, out, run, 0.09, 0.02, m.vary("timber", 0.08) * 1.25, 0.012, 0, 1.4)
+    n = round(rl / 0.165)
+    for k in range(n): m.box(at + RX * (-rl / 2 + (k + 0.5) * rl / n) + UP * (ze + ridge - 0.02), (rl / n - 0.01, 0.13, 0.08), clay(m), turn, 0.035, 0.003)
+
+
+def cone_roof(m, at, radius, height, n=14):
+    """Round tower roof in rings of clay tiles, with a ball on top."""
+    rows = round(math.hypot(radius, height) / 0.12)
+    for row in range(rows):
+        t0, t1 = row / rows, min(1, (row + 1.15) / rows); r0, r1 = radius * (1 - t0), radius * (1 - t1); z0, z1 = height * t0, height * t1
+        k_n = max(6, round(n * (1 - t0 * 0.6)))
+        for k in range(k_n):
+            a, b = (k + row % 2 / 2 + 0.03) * 2 * math.pi / k_n, (k + row % 2 / 2 + 0.97) * 2 * math.pi / k_n; c = (a + b) / 2
+            P = lambda q, ang, z, lift: at + Vector(((q + lift) * math.cos(ang), (q + lift) * math.sin(ang), z))
+            color = clay(m); A, M, B = P(r0, a, z0, 0.03), P(r0, c, z0, 0.052), P(r0, b, z0, 0.03); C, N, D = P(r1, b, z1, 0.004), P(r1, c, z1, 0.016), P(r1, a, z1, 0.004)
+            m.face([A, M, N, D], color); m.face([M, B, C, N], color * 0.95)
+            down = Vector((0, 0, -0.035)); m.face([A + down, M + down, M, A], color * 1.35); m.face([M + down, B + down, B, M], color * 1.35)
+    ring = [at + Vector((radius * math.cos(k * 2 * math.pi / n), radius * math.sin(k * 2 * math.pi / n), 0)) for k in range(n)]
+    m.face(ring[::-1], rgb("timber", 0.7))
+    for k in range(n): m.face([ring[k], ring[(k + 1) % n], at + UP * height], rgb("roofDark", 0.5))   # Behind the gaps.
+    m.box(at + UP * (height - 0.03), (0.07, 0.07, 0.12), m.vary("timber", 0.05) * 1.3, 0, 0.02)
+
+
+def chimney(m, x, y, z, top):
+    m.box((x, y, z), (0.2, 0.2, top - z), rgb("stone", 0.55), 0, 0.01)
+    for mid, right, w in sides(0.2, 0.2, Vector((x, y, z))): courses(m, lambda s, h: (mid + right * (s - w / 2) + UP * h, right), w, top - z, 0.085, 0.13, proud=(0.012, 0.022))
+    m.box((x, y, top - 0.01), (0.27, 0.27, 0.05), m.vary("stone", 0.05) * 1.1, 0, 0.015, bottom=True)
+    m.box((x, y, top + 0.04), (0.11, 0.11, 0.1), clay(m), 0, 0.02)
+
+
+def house(name="house", seed=4):
     """Two floors, the upper one jutting out on beams. The roof ridge runs along x."""
-    m = Model(name, seed); X = Vector((1, 0, 0)); Y = Vector((0, 1, 0))
+    m = Model(name, seed)
     lw, ld, lh = 1.12, 0.8, 0.52       # Lower floor.
     uw, ud, uh = 1.24, 0.96, 0.5       # Upper floor.
     plaster = lambda: m.vary("plaster", 0.035)
-    faces = lambda w, d: ((Vector((0, -d / 2, 0)), X, w), (Vector((w / 2, 0, 0)), Y, d), (Vector((0, d / 2, 0)), -X, w), (Vector((-w / 2, 0, 0)), -Y, d))
-    for mid, right, w in faces(lw, ld):
+    for mid, right, w in sides(lw, ld):
         m.face([mid - right * w / 2, mid + right * w / 2, mid + right * w / 2 + UP * lh, mid - right * w / 2 + UP * lh], plaster() * 0.95)
         courses(m, lambda s, z: (mid + right * (s - w / 2) + UP * z, right), w, 0.2, 0.1, 0.19)
+        for x in (-w / 2 + 0.035, w / 2 - 0.035): beam(m, mid + right * x + UP * (0.2 + (lh - 0.2) / 2), right, UP, 0.07, lh - 0.2)
     z0 = lh + 0.07; z1 = z0 + uh; ridge = 0.62
     m.box((0, 0, lh), (uw - 0.03, ud - 0.03, 0.08), rgb("timber", 0.8), 0, 0.01, bottom=True)
     for k in range(6):  # Beam ends below the upper floor.
         for s in (-1, 1): m.box((-uw / 2 + 0.12 + k * (uw - 0.24) / 5, s * (ud / 2 - 0.03), lh - 0.02), (0.075, 0.12, 0.08), m.vary("timber", 0.12) * 1.15, 0, 0.012, bottom=True)
-    for mid, right, w in faces(uw, ud):
-        a, b = mid - right * w / 2, mid + right * w / 2
-        m.face([a + UP * z0, b + UP * z0, b + UP * z1, a + UP * z1], plaster())
-    for s in (-1, 1):  # Gables.
-        p = [Vector((s * uw / 2, -ud / 2, z1)), Vector((s * uw / 2, ud / 2, z1)), Vector((s * uw / 2, 0, z1 + ridge * ud / (ud + 0.24)))]
-        m.face(p if s > 0 else [p[1], p[0], p[2]], plaster())
-    beam = lambda at, right, up, w, h: m.block(at, right, up, w, h, 0.032, m.vary("timber", 0.12) * 1.12, 0.012, 0.003, 1.5)
-    for mid, right, w in faces(uw, ud):
-        for z in (z0 + 0.03, z1 - 0.03): beam(mid + UP * z, right, UP, w + 0.05, 0.075)
-        xs = [-w / 2 + 0.035, w / 2 - 0.035] + ([-0.2, 0.2] if w > 1 else [0])
-        for x in xs: beam(mid + right * x + UP * (z0 + uh / 2), right, UP, 0.07, uh - 0.1)
-        for s in ((-1, 1) if w > 1 else ()):  # Braces.
-            d = (right * (s * 0.24) + UP * 0.33).normalized(); q = d.cross(right.cross(UP))
-            beam(mid + right * (s * 0.4) + UP * (z0 + uh / 2), q, d, 0.055, 0.42)
-    for mid, right, w in faces(lw, ld):
-        for x in (-w / 2 + 0.035, w / 2 - 0.035): beam(mid + right * x + UP * (0.2 + (lh - 0.2) / 2), right, UP, 0.07, lh - 0.2)
-    for s in (-1, 1):
-        right = Y * s
-        beam(Vector((s * uw / 2, 0, z1 + 0.24)), right, UP, 0.065, 0.44)
-        beam(Vector((s * uw / 2, 0, z1 + 0.2)), right, UP, 0.5, 0.06)
-    def window(at, right, w=0.17, h=0.22, shutters=True):
-        out = right.cross(UP)
-        m.block(at, right, UP, w + 0.07, h + 0.07, 0.03, m.vary("timber", 0.08) * 1.2, 0.012)
-        for x in (-1, 1):
-            for z in (-1, 1): m.block(at + out * 0.028 + right * (x * w / 4) + UP * (z * h / 4), right, UP, w / 2 - 0.014, h / 2 - 0.014, 0.004, rgb("#3a4a4a", m.r.uniform(0.75, 1.15)), 0.004, brush=1.1)
-        if shutters:
-            for s in (-1, 1): m.block(at + right * (s * (w / 2 + 0.085)), right, UP, 0.09, h + 0.05, 0.035, m.vary("tree", 0.08) * 0.95, 0.012, 0.002, 1.5)
-    front = Vector((0, -ud / 2, 0))
-    window(front + UP * (z0 + 0.25), X, 0.2, 0.22, False)
-    window(Vector((-0.24, -ld / 2, 0.36)), X)
-    window(Vector((0.05, ud / 2, z0 + 0.25)), -X, 0.2, 0.22, False)
-    window(Vector((uw / 2, 0.2, z0 + 0.25)), Y, 0.14, 0.2, False); window(Vector((-uw / 2, -0.2, z0 + 0.25)), -Y, 0.14, 0.2, False)
-    door = Vector((0.22, -ld / 2, 0))
-    m.block(door + UP * 0.21, X, UP, 0.32, 0.42, 0.045, m.vary("stone", 0.05) * 1.05, 0.02)
-    for k in range(3): m.block(door + Vector((-0.075 + k * 0.075, -0.043, 0.19)), X, UP, 0.072, 0.35, 0.012, m.vary("timber", 0.12) * 1.35, 0.008, 0.002, 1.4)
-    m.box(door + Vector((0, -0.1, 0)), (0.36, 0.17, 0.05), m.vary("stone", 0.05), 0, 0.015, 0.004)
-    # Roof: rows of tiles, each overlapping the row below.
-    eave, over = 0.12, 0.12; half = ud / 2 + over; slope = Vector((0, half, ridge + 0.0)); run = slope.length
-    drop = ridge * over / half; ze = z1 - drop + 0.02
-    rl = uw + 2 * eave
-    rows, wide = (8, 0.125) if roof == "tile" else (7, 0.16)
-    for s in (-1, 1):
-        right = X if s < 0 else -X
-        up = Vector((0, -s * half, ridge)).normalized(); out = right.cross(up) * 1
-        if out.z < 0: out = -out
-        base = Vector((0, s * half, ze))
-        m.face([base - right * rl / 2, base + right * rl / 2, base + right * rl / 2 + up * run, base - right * rl / 2 + up * run], rgb("roofDark", 0.5))
-        under = -out * 0.05
-        m.face([base + right * rl / 2 + under, base - right * rl / 2 + under, base - right * rl / 2 + up * run + under, base + right * rl / 2 + up * run + under], rgb("timber", 0.75))
-        m.face([base - right * rl / 2 + under, base + right * rl / 2 + under, base + right * rl / 2, base - right * rl / 2], rgb("timber", 1.1))
-        step = run / rows
-        for row in range(rows):
-            x = -rl / 2 - (wide / 2 if row % 2 else 0)
-            while x < rl / 2 - 0.01:
-                w = wide * (1 if roof == "tile" else m.r.uniform(0.7, 1.4)); a, b = max(-rl / 2, x), min(rl / 2, x + w); x += w
-                if b - a < 0.02: continue
-                sag = m.r.uniform(-0.012, 0.008); lift = 0.05 + m.r.uniform(-0.008, 0.012)
-                color = ((m.vary("roof", 0.13) if m.r.random() < 0.8 else m.vary("roofDark", 0.1) * 1.15).lerp(DUST, 0.16) * 1.35) if roof == "tile" else m.vary("timber", 0.16) * 1.75
-                lo, hi = base + up * (row * step - 0.02 + sag), base + up * ((row + 1) * step + 0.02)
-                g = 0.005; A, B = lo + right * (a + g) + out * lift, lo + right * (b - g) + out * lift
-                C, D = hi + right * (b - g) + out * 0.012, hi + right * (a + g) + out * 0.012
-                if roof == "tile":  # Curved tiles: a raised middle.
-                    M, N = (A + B) / 2 + out * 0.026, (C + D) / 2 + out * 0.02
-                    m.face([A, M, N, D], color * 1.04); m.face([M, B, C, N], color * 0.93)
-                    m.face([A - out * 0.035, M - out * 0.03, M, A], color * 1.38); m.face([M - out * 0.03, B - out * 0.035, B, M], color * 1.3)
-                else:
-                    m.face([A, B, C, D], color); m.face([A - out * 0.04, B - out * 0.04, B, A], color * 1.4)
-        for e in (-1, 1):  # Barge boards along the gable.
-            at = base + right * (e * rl / 2) + up * run / 2 - out * 0.012
-            m.block(at, up * e, out, run, 0.09, 0.02, m.vary("timber", 0.08) * 1.25, 0.012, 0, 1.4)
-    zr = ze + ridge
-    for k in range(9):
-        w = rl / 9
-        m.box((-rl / 2 + (k + 0.5) * w, 0, zr - 0.02), (w - 0.01, 0.13, 0.08), (m.vary("roof", 0.1).lerp(DUST, 0.16) * 1.25 if roof == "tile" else m.vary("timber", 0.1) * 1.6), 0, 0.035, 0.003)
-    cx, cy = 0.34, 0.16
-    m.box((cx, cy, z1 + 0.2), (0.2, 0.2, 0.62), rgb("stone", 0.55), 0, 0.01)
-    for mid, right, w in faces(0.2, 0.2): courses(m, lambda s, z: (Vector((cx, cy, z1 + 0.3)) + mid + right * (s - w / 2) + UP * z, right), w, 0.5, 0.085, 0.13, proud=(0.012, 0.022))
-    m.box((cx, cy, z1 + 0.8), (0.27, 0.27, 0.05), m.vary("stone", 0.05) * 1.1, 0, 0.015, bottom=True)
-    m.box((cx, cy, z1 + 0.85), (0.11, 0.11, 0.1), m.vary("roof", 0.05), 0, 0.02)
+    timbered(m, uw, ud, z0, z1, ridge)
+    window(m, Vector((0, -ud / 2, z0 + 0.25)), X, 0.2)
+    window(m, Vector((-0.24, -ld / 2, 0.36)), X, shutters=True)
+    window(m, Vector((0.05, ud / 2, z0 + 0.25)), -X, 0.2)
+    window(m, Vector((uw / 2, 0.2, z0 + 0.25)), Y, 0.14, 0.2); window(m, Vector((-uw / 2, -0.2, z0 + 0.25)), -Y, 0.14, 0.2)
+    door(m, Vector((0.22, -ld / 2, 0)))
+    roof(m, uw, ud, z1, ridge)
+    chimney(m, 0.34, 0.16, z1 + 0.2, z1 + 0.82)
     return m
 
 
-# --- tree --------------------------------------------------------------------------------------------------------------
-def tree(name="tree", leafy=True, seed=6):
-    m = Model(name, seed); r = m.r
-    n, z0 = 7, 0.0
-    path = [(0, 0, 0, 0.13), (0.01, 0, 0.1, 0.085), (0.03, 0.01, 0.35, 0.065), (0.0, 0.02, 0.62, 0.055)]
+def timbered(m, w, d, z0, z1, ridge, over=0.12, braces=True):
+    """Plaster walls in a timber frame, with gables."""
+    h = z1 - z0; high = ridge * d / (d + 2 * over)
+    for mid, right, n in sides(w, d):
+        a, b = mid - right * n / 2, mid + right * n / 2
+        m.face([a + UP * z0, b + UP * z0, b + UP * z1, a + UP * z1], m.vary("plaster", 0.035))
+        for z in (z0 + 0.03, z1 - 0.03): beam(m, mid + UP * z, right, UP, n + 0.05, 0.075)
+        long = n == w
+        for x in [-n / 2 + 0.035, n / 2 - 0.035] + ([-0.2, 0.2] if long else [0]): beam(m, mid + right * x + UP * (z0 + h / 2), right, UP, 0.07, h - 0.1)
+        for s in ((-1, 1) if long and braces else ()):  # Braces.
+            up = (right * (s * 0.24) + UP * 0.33).normalized()
+            beam(m, mid + right * (s * (n / 2 - 0.22)) + UP * (z0 + h / 2), up.cross(right.cross(UP)), up, 0.055, h * 0.84)
+    for s in (-1, 1):
+        p = [Vector((s * w / 2, -d / 2, z1)), Vector((s * w / 2, d / 2, z1)), Vector((s * w / 2, 0, z1 + high))]
+        m.face(p if s > 0 else [p[1], p[0], p[2]], m.vary("plaster", 0.035))
+        beam(m, Vector((s * w / 2, 0, z1 + high * 0.44)), Y * s, UP, 0.065, high * 0.82)
+        beam(m, Vector((s * w / 2, 0, z1 + high * 0.38)), Y * s, UP, d * 0.52, 0.06)
+
+
+def cottage(name="cottage", seed=11):
+    """One low floor on a stone foot, with a lean-to shed."""
+    m = Model(name, seed); w, d, z1, ridge = 1.3, 0.78, 0.56, 0.6
+    for mid, right, n in sides(w, d): courses(m, lambda s, z: (mid + right * (s - n / 2) + UP * z, right), n, 0.14, 0.14, 0.2)
+    timbered(m, w, d, 0.12, z1, ridge, braces=False)
+    door(m, Vector((-0.02, -d / 2 - 0.02, 0)))
+    window(m, Vector((0.41, -d / 2, 0.36)), X, 0.15, 0.17); window(m, Vector((-0.41, -d / 2, 0.36)), X, 0.15, 0.17)
+    window(m, Vector((0, d / 2, 0.36)), -X, 0.16, 0.18); window(m, Vector((w / 2, -0.19, 0.36)), Y, 0.13, 0.17)
+    roof(m, w, d, z1, ridge)
+    chimney(m, -0.4, 0.14, z1 + 0.2, z1 + 0.74)
+    for k in range(3): m.box((w / 2 + 0.17, 0.05 + k * 0.1, 0), (0.24, 0.085, 0.085), m.vary("timber", 0.15) * 1.6, 0, 0.03, 0.004)   # Firewood.
+    for k in range(2): m.box((w / 2 + 0.17, 0.1 + k * 0.1, 0.085), (0.24, 0.085, 0.085), m.vary("timber", 0.15) * 1.6, 0, 0.03, 0.004)
+    return m
+
+
+def masonry(m, w, d, h, at=Vector(), course=0.13, wide=0.24, stone="stone"):
+    for mid, right, n in sides(w, d, at):
+        m.face([mid - right * n / 2, mid + right * n / 2, mid + right * n / 2 + UP * h, mid - right * n / 2 + UP * h], rgb(stone, 0.5))
+        courses(m, lambda s, z: (mid + right * (s - n / 2) + UP * z, right), n, h, course, wide, stone, proud=(0.02, 0.036))
+
+
+def arch(m, at, right, w, h, depth=0.06, fill=None, stones=7):
+    """A round-topped opening framed with stones. `at` is the middle of its foot."""
+    out = right.cross(UP); r = w / 2; spring = h - r; fill = fill or rgb("#33413f", 0.8)
+    top = [Vector((r * math.cos(k * math.pi / 8), 0, spring + r * math.sin(k * math.pi / 8))) for k in range(9)]
+    m.face([at + out * 0.045 + right * p.x + UP * p.z for p in [Vector((-r, 0, 0)), Vector((r, 0, 0))] + top], fill)
+    n = max(1, round(spring / 0.13))
+    for s in (-1, 1):
+        for k in range(n): m.block(at + right * (s * (r + 0.035)) + UP * ((k + 0.5) * spring / n), right, UP, 0.08, spring / n - 0.008, depth, m.vary("plaster", 0.07) * 0.85, 0.012, 0.002)
+    for k in range(stones):
+        a = (k + 0.5) * math.pi / stones; u = right * math.cos(a) + UP * math.sin(a)
+        m.block(at + UP * spring + u * (r + 0.04), u.cross(out), u, (r + 0.04) * math.pi / stones - 0.006, 0.09, depth + 0.012, m.vary("plaster", 0.07) * 0.88, 0.012, 0.002)
+
+
+def monastery(name="monastery", seed=21):
+    """A chapel with a bell tower and a small side wing. About 3.6 wide."""
+    m = Model(name, seed)
+    w, d, h, ridge = 2.2, 1.12, 1.08, 0.92
+    masonry(m, w, d, h, Vector((0.35, 0, 0)), stone="plaster")
+    for s in (-1, 1):  # Gables.
+        x = 0.35 + s * w / 2; high = ridge * d / (d + 0.24); p = [Vector((x, -d / 2, h)), Vector((x, d / 2, h)), Vector((x, 0, h + high))]
+        m.face(p if s > 0 else [p[1], p[0], p[2]], m.vary("plaster", 0.03) * 0.92)
+    for x in (-0.3, 0.32, 0.94):
+        for s, right in ((-1, X), (1, -X)):
+            arch(m, Vector((x, s * d / 2, 0.36)), right, 0.2, 0.52)
+    for x in (0.01, 0.63, 1.25):  # Buttresses.
+        for s in (-1, 1):
+            m.box((x, s * (d / 2 + 0.08), 0), (0.15, 0.2, 0.62), m.vary("plaster", 0.06) * 0.85, 0, 0.025, 0.004)
+            m.box((x, s * (d / 2 + 0.05), 0.62), (0.17, 0.15, 0.1), clay(m), 0, 0.03)
+    arch(m, Vector((0.35 + w / 2, 0, 0.55)), Y, 0.34, 0.72, 0.07)
+    roof(m, w, d, h, ridge, 0.1, 0.12, Vector((0.35, 0, 0)))
+    tx, tw, th = -1.12, 0.86, 2.15   # Bell tower.
+    masonry(m, tw, tw, th, Vector((tx, 0, 0)), stone="plaster")
+    for mid, right, n in sides(tw, tw, Vector((tx, 0, 0))):
+        for x in (-0.15, 0.15): arch(m, mid + right * x + UP * 1.52, right, 0.17, 0.42, 0.055, rgb("timber", 0.25), 5)
+        m.block(mid + UP * 1.38, right, UP, n + 0.08, 0.075, 0.07, m.vary("plaster", 0.04) * 0.95, 0.018)
+        m.block(mid + UP * (th - 0.03), right, UP, n + 0.1, 0.1, 0.09, m.vary("plaster", 0.04) * 0.98, 0.02)
+    arch(m, Vector((tx, -tw / 2, 0)), X, 0.32, 0.6, 0.075, rgb("timber", 1.15))
+    m.box((tx, -tw / 2 - 0.16, 0), (0.56, 0.26, 0.06), m.vary("stone", 0.05), 0, 0.02, 0.004)
+    pyramid(m, Vector((tx, 0, th + 0.02)), tw / 2 + 0.1, 0.95)
+    m.box((tx, 0, th + 0.9), (0.035, 0.035, 0.32), rgb("timber", 0.7), 0, 0.006); m.box((tx, 0, th + 1.07), (0.16, 0.035, 0.035), rgb("timber", 0.7), 0, 0.006, bottom=True)
+    wx, wy, ww, wd, wh = 0.75, 0.98, 1.05, 0.78, 0.55   # Side wing.
+    masonry(m, ww, wd, wh, Vector((wx, wy, 0)), stone="plaster")
+    s = 1; p = [Vector((wx - ww / 2, wy + wd / 2, wh)), Vector((wx + ww / 2, wy + wd / 2, wh)), Vector((wx, wy + wd / 2, wh + 0.42))]
+    m.face(p[::-1], m.vary("plaster", 0.03) * 0.92)
+    window(m, Vector((wx + ww / 2, wy + 0.05, 0.33)), Y, 0.16, 0.2); window(m, Vector((wx, wy + wd / 2, 0.33)), -X, 0.16, 0.2)
+    roof(m, wd, ww, wh, 0.52, 0.1, 0.12, Vector((wx, wy, 0)), math.pi / 2)
+    return m
+
+
+def pyramid(m, at, half, height):
+    """A four-sided clay roof."""
+    rows = round(math.hypot(half, height) / 0.1)
+    for turn in range(4):
+        spin = Matrix.Rotation(turn * math.pi / 2, 3, "Z"); right, back = spin @ X, spin @ Y
+        slope = (back * half + UP * height).normalized(); out = right.cross(slope); run = math.hypot(half, height); foot = at - back * half
+        m.face([foot - right * half, foot + right * half, at + UP * height], rgb("roofDark", 0.5))
+        for row in range(rows):
+            lo, hi = row / rows, min(1, (row + 1.2) / rows); wide = 0.125
+            x = -half - (wide / 2 if row % 2 else 0)
+            while x < half:
+                a, b = x, x + wide; x += wide
+                # Tiles are cut along the corner ridges.
+                a0, b0, a1, b1 = (max(-half * (1 - t), min(half * (1 - t), v)) for t, v in ((lo, a), (lo, b), (hi, a), (hi, b)))
+                if b0 - a0 < 0.015: continue
+                color = clay(m); q = lambda v, t, lift: foot + right * v + slope * (run * t) + out * lift
+                A, B, C, D = q(a0 + 0.004, lo, 0.05), q(b0 - 0.004, lo, 0.05), q(b1, hi, 0.012), q(a1, hi, 0.012); M, N = (A + B) / 2 + out * 0.024, (C + D) / 2 + out * 0.012
+                m.face([A, M, N, D], color); m.face([M, B, C, N], color * 0.94)
+                m.face([A - out * 0.035, M - out * 0.03, M, A], color * 1.35); m.face([M - out * 0.03, B - out * 0.035, B, M], color * 1.3)
+        edge = (at + UP * height) - (foot + right * half); u = edge.normalized(); n = round(edge.length / 0.15)
+        o = (out + (Matrix.Rotation(math.pi / 2, 3, "Z") @ out)).normalized()
+        for k in range(n): m.block(foot + right * half + u * ((k + 0.5) * edge.length / n) + o * 0.025, u.cross(o), u, 0.1, edge.length / n - 0.008, 0.055, clay(m), 0.025)
+    m.face([at + Vector((x * half, y * half, 0)) for x, y in ((-1, 1), (1, 1), (1, -1), (-1, -1))], rgb("timber", 0.7))
+
+
+def gate(name="gate", seed=31):
+    """Two round towers with clay roofs around an open archway. The road runs through along y."""
+    m = Model(name, seed); r, h, cx = 0.36, 1.5, 0.88; n = 16; bh, bd = 1.2, 0.56; gap, spring = 0.44, 0.4
+    for s in (-1, 1):
+        c = Vector((s * cx, 0, 0)); ring = lambda k, z, q=r: c + Vector((q * math.cos(k * 2 * math.pi / n), q * math.sin(k * 2 * math.pi / n), z))
+        for k in range(n): m.face([ring(k, 0), ring(k + 1, 0), ring(k + 1, h), ring(k, h)], rgb("stone", 0.5))
+        courses(m, lambda d, z: (c + Vector((r * math.cos(d / r), r * math.sin(d / r), z)), Vector((-math.sin(d / r), math.cos(d / r), 0))), 2 * math.pi * r, h, 0.15, 0.19, spread=(0.85, 1.15))
+        for a in (-math.pi / 2, math.pi / 2):
+            m.block(c + Vector((0, math.sin(a) * (r + 0.03), 0.95)), Vector((-math.sin(a), 0, 0)), UP, 0.07, 0.3, 0.02, rgb("timber", 0.22), 0.004, brush=1)
+        for k in range(12):
+            a = (k + 0.5) * math.pi / 6; m.box(c + Vector((0.4 * math.cos(a), 0.4 * math.sin(a), h - 0.13)), (0.14, 0.09, 0.13), m.vary("stone", 0.09), a, 0.022, 0, bottom=True)
+        cone_roof(m, c + UP * h, 0.52, 0.92)
+    # The arch: a front and a back face with stones, and a vault between them.
+    curve = [(gap * math.cos(k * math.pi / 10), spring + gap * math.sin(k * math.pi / 10)) for k in range(11)]
+    for s, right in ((-1, X), (1, -X)):
+        o = Vector((0, s * bd / 2, 0)); P = lambda x, z: o + right * x + UP * z
+        for (x0, z0), (x1, z1) in zip(curve, curve[1:]): m.face([P(x0, z0), P(x0, bh), P(x1, bh), P(x1, z1)], rgb("stone", 0.5))
+        for t in (-1, 1):  # The wall beside the opening, into the tower.
+            q = [P(t * gap, 0), P(t * 0.62, 0), P(t * 0.62, bh), P(t * gap, bh)]; m.face(q if t > 0 else q[::-1], rgb("stone", 0.5))
+        near = lambda a, b: 0 if a < 0.6 < b else min(abs(a - 0.6), abs(b - 0.6))
+        skip = lambda a, b, z: math.hypot(near(a, b), max(0, z - 0.07 - spring)) < gap + 0.06
+        courses(m, lambda d, z: (P(d - 0.6, z), right), 1.2, bh, 0.145, 0.24, skip=skip)
+        for k in range(9):
+            a = (k + 0.5) * math.pi / 9; u = right * math.cos(a) + UP * math.sin(a); at = o + UP * spring + u * (gap + 0.065)
+            m.block(at, u.cross(right.cross(UP)), u, (gap + 0.065) * math.pi / 9 - 0.008, 0.14, 0.075, m.vary("stone", 0.07) * 1.22, 0.018, 0.002)
+        for t in (-1, 1):
+            for z in (0.07, 0.2, 0.33): m.block(o + right * (t * (gap + 0.06)) + UP * z, right, UP, 0.13, 0.122, 0.07, m.vary("stone", 0.07) * 1.22, 0.018, 0.002)
+        for x in (-0.36, 0, 0.36): m.box(o + Vector((x, -s * 0.075, bh + 0.07)), (0.24, 0.14, 0.22), m.vary("stone", 0.1), 0, 0.026, 0.005); m.box(o + Vector((x, -s * 0.075, bh + 0.28)), (0.27, 0.17, 0.045), m.vary("stone", 0.06) * 1.1, 0, 0.016, bottom=True)
+    for (x0, z0), (x1, z1) in zip([(gap, 0)] + curve, curve + [(-gap, 0)]):
+        m.face([Vector((x0, -bd / 2, z0)), Vector((x1, -bd / 2, z1)), Vector((x1, bd / 2, z1)), Vector((x0, bd / 2, z0))], m.vary("stone", 0.06) * 0.72)
+    m.box((0, 0, bh), (1.1, bd + 0.1, 0.07), m.vary("stone", 0.05), 0, 0.018, 0, bottom=True)
+    for k in range(5): m.box((-0.24 + k * 0.12, 0, spring + 0.24), (0.035, 0.035, 0.32), rgb("timber", 0.6), 0, 0.008, bottom=True)   # Raised portcullis.
+    m.box((0, 0, spring + 0.29), (0.56, 0.04, 0.04), rgb("timber", 0.6), 0, 0.008, bottom=True)
+    return m
+
+
+# --- roads and fences --------------------------------------------------------------------------------------------------
+def road(name, bend, seed):
+    """A dirt road 0.8 wide from a tile's edge: straight to the middle (5 long, along x), or a quarter bend of radius 5."""
+    m = Model(name, seed); half = 0.4; n = 30 if bend else 20
+    def place(t, off):
+        if not bend: return Vector((5 * t, off, 0))
+        a = t * math.pi / 2; return Vector(((5 + off) * math.cos(a), (5 + off) * math.sin(a), 0))
+    length = 5 * math.pi / 2 if bend else 5
+    # Height and brightness across: soft edge, wheel ruts, grassy middle. Ends match, so pieces join.
+    across = [(-0.4, 0.0, 0.8), (-0.33, 0.03, 0.98), (-0.23, 0.022, 0.86), (-0.14, 0.036, 1.02), (0, 0.044, 1.08), (0.14, 0.036, 1.02), (0.23, 0.022, 0.86), (0.33, 0.03, 0.98), (0.4, 0.0, 0.8)]
+    wander = [[0 if i in (0, n) else m.r.uniform(-1, 1) for _ in across] for i in range(n + 1)]
+    P = lambda i, j: place(i / n, across[j][0] + wander[i][j] * (0.022 if j in (0, len(across) - 1) else 0.008)) + UP * (across[j][1] + 0.004 + wander[i][j] * 0.003 * (0 < j < len(across) - 1))
+    for i in range(n):
+        for j in range(len(across) - 1):
+            q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]
+            if (q[1] - q[0]).cross(q[2] - q[0]).z < 0: q.reverse()
+            m.face(q, m.vary("road", 0.05) * ((across[j][2] + across[j + 1][2]) / 2), [UP] * 4)
+    for _ in range(int(length * 7)):  # Stones along the edge, a few on the road.
+        t = m.r.uniform(0.02, 0.98); side = m.r.choice((-1, 1)); off = side * (m.r.uniform(0.38, 0.47) if m.r.random() < 0.8 else m.r.uniform(0, 0.3)); s = m.r.uniform(0.035, 0.1) * (1 if abs(off) > 0.36 else 0.5)
+        m.box(place(t, off) - UP * 0.01 + UP * (0.03 if abs(off) < 0.36 else 0), (s, s * m.r.uniform(0.7, 1), s * 0.62), m.vary("stone", 0.14) * 1.1, m.r.uniform(0, 3), s * 0.28, s * 0.08)
+    return m
+
+
+def fence(name="fence", seed=41):
+    """1.2 long along x."""
+    m = Model(name, seed)
+    for x in (-0.58, -0.2, 0.2, 0.58):
+        lean = Matrix.Rotation(m.r.uniform(-0.05, 0.05), 4, "X") @ Matrix.Rotation(m.r.uniform(-0.05, 0.05), 4, "Y")
+        m.box((x, 0, -0.02), (0.065, 0.065, m.r.uniform(0.36, 0.42)), m.vary("timber", 0.12) * 1.5, m.r.uniform(-0.2, 0.2), 0.016, 0.004, tilt=lean)
+    for z in (0.12, 0.26):
+        for x in (-0.39, 0, 0.39): m.box((x, -0.042, z + m.r.uniform(-0.012, 0.012)), (0.42, 0.03, 0.055), m.vary("timber", 0.14) * 1.7, 0, 0.01, 0.005, bottom=True, tilt=Matrix.Rotation(m.r.uniform(-0.05, 0.05), 4, "Y"))
+    return m
+
+
+# --- plants ------------------------------------------------------------------------------------------------------------
+def trunk(m, path, n=7):
     for (x0, y0, a, ra), (x1, y1, b, rb) in zip(path, path[1:]):
-        for k in range(n):
-            q = lambda j, x, y, z, w: Vector((x + w * math.cos(j * 2 * math.pi / n), y + w * math.sin(j * 2 * math.pi / n), z))
-            m.face([q(k, x0, y0, a, ra), q(k + 1, x0, y0, a, ra), q(k + 1, x1, y1, b, rb), q(k, x1, y1, b, rb)], m.vary("timber", 0.18) * 1.35)
-    clumps = [(0, 0, 1.02, 0.4), (0.27, 0.06, 0.82, 0.29), (-0.25, 0.13, 0.86, 0.3), (0.04, -0.27, 0.8, 0.28), (-0.12, -0.12, 1.24, 0.26), (0.13, 0.22, 1.1, 0.27), (-0.2, -0.24, 0.92, 0.22)]
-    middle = Vector((0, 0, 0.95))
-    def tone(p, name_):
-        light = 0.74 + 0.5 * max(0, min(1, (p.z - 0.55) / 0.9))   # Darker below, brushed lighter on top.
-        return m.vary(name_, 0.1) * light
+        q = lambda k, x, y, z, w: Vector((x + w * math.cos(k * 2 * math.pi / n), y + w * math.sin(k * 2 * math.pi / n), z))
+        for k in range(n): m.face([q(k, x0, y0, a, ra), q(k + 1, x0, y0, a, ra), q(k + 1, x1, y1, b, rb), q(k, x1, y1, b, rb)], m.vary("timber", 0.18) * 1.35)
+
+
+def foliage(m, clumps, middle, low, high, density=2500, size=(0.034, 0.056), light="treeLight", squash=1.0):
+    """Separate leaves lying on round clumps. Darker below, brushed lighter on top."""
     import bmesh
-    for cx, cy, cz, cr in clumps:
-        c = Vector((cx, cy, cz)); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1 if leafy else 2, radius=cr * (0.86 if leafy else 1))
-        bump = {v.index: 1 + r.uniform(-0.05, 0.05) * (1 if leafy else 1.6) for v in bm.verts}
+    r = m.r; middle = Vector(middle); S = Vector((1, 1, squash))
+    tone = lambda p, name: m.vary(name, 0.1) * (0.74 + 0.5 * max(0, min(1, (p.z - low) / (high - low))))
+    hidden = lambda p, me, f: p.z < 0 or any((p - Vector(o[:3])).length < o[3] * f for o in clumps if o is not me)
+    for me in clumps:
+        c, cr = Vector(me[:3]), me[3]; bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=cr * 0.86)
         for f in bm.faces:
-            pts = [c + v.co * bump[v.index] for v in f.verts]
-            if all(any((p - Vector(o[:3])).length < o[3] * 0.8 for o in clumps if o[:3] != (cx, cy, cz)) for p in pts): continue
+            pts = [c + v.co * S for v in f.verts]
+            if all(hidden(p, me, 0.8) for p in pts): continue
             mid = sum(pts, Vector()) / 3
-            m.face(pts, tone(mid, "tree") * (0.62 if leafy else 1.12), [((p - c).normalized() * 0.7 + (p - middle).normalized() * 0.3).normalized() for p in pts])
+            m.face(pts, tone(mid, "tree") * 0.62, [((p - c).normalized() * 0.7 + (p - middle).normalized() * 0.3).normalized() for p in pts])
         bm.free()
-        if not leafy: continue
-        for k in range(int(1500 * cr * cr / 0.6)):  # Leaves: small folded pieces lying on the clump.
+        for k in range(int(density * cr * cr)):
             z = r.uniform(-0.75, 1); a = r.uniform(0, 2 * math.pi); q = math.sqrt(1 - z * z); d = Vector((q * math.cos(a), q * math.sin(a), z))
-            p = c + d * cr * r.uniform(0.86, 1.04)
-            if any((p - Vector(o[:3])).length < o[3] * 0.84 for o in clumps if o[:3] != (cx, cy, cz)): continue
-            t = d.cross(UP); t = (t if t.length > 0.1 else d.cross(Vector((1, 0, 0)))).normalized(); t = Matrix.Rotation(r.uniform(0, 6.28), 3, d) @ t; b = d.cross(t)
-            s = r.uniform(0.034, 0.056); tip = p + t * s * 1.25 + d * s * r.uniform(0.0, 0.5); tail = p - t * s * 0.9 - d * s * 0.25
+            p = c + d * S * cr * r.uniform(0.86, 1.04)
+            if hidden(p, me, 0.84): continue
+            t = d.cross(UP); t = (t if t.length > 0.1 else d.cross(X)).normalized(); t = Matrix.Rotation(r.uniform(0, 6.28), 3, d) @ t; b = d.cross(t)
+            s = r.uniform(*size); tip = p + t * s * 1.25 + d * s * r.uniform(0.0, 0.5); tail = p - t * s * 0.9 - d * s * 0.25
             left, right = p + b * s * 0.72, p - b * s * 0.72
             soft = ((p - c).normalized() * 0.6 + (p - middle).normalized() * 0.4).normalized()
-            color = tone(p, "treeLight" if r.random() < 0.45 else "tree") * 1.12
+            color = tone(p, light if r.random() < 0.45 else "tree") * 1.12
             for tri in ((tail, right, tip), (tail, tip, left)):
-                nrm = (tri[1] - tri[0]).cross(tri[2] - tri[0]); tri = tri if nrm.dot(d) > 0 else tri[::-1]
-                m.face(list(tri), color * r.uniform(0.92, 1.1), [soft] * 3)
+                m.face(list(tri if (tri[1] - tri[0]).cross(tri[2] - tri[0]).dot(d) > 0 else tri[::-1]), color * r.uniform(0.92, 1.1), [soft] * 3)
+
+
+def tree(name="tree", seed=6):
+    m = Model(name, seed)
+    trunk(m, [(0, 0, 0, 0.13), (0.01, 0, 0.1, 0.085), (0.03, 0.01, 0.35, 0.065), (0.0, 0.02, 0.62, 0.055)])
+    foliage(m, [(0, 0, 1.02, 0.4), (0.27, 0.06, 0.82, 0.29), (-0.25, 0.13, 0.86, 0.3), (0.04, -0.27, 0.8, 0.28), (-0.12, -0.12, 1.24, 0.26), (0.13, 0.22, 1.1, 0.27), (-0.2, -0.24, 0.92, 0.22)], (0, 0, 0.95), 0.55, 1.45)
+    return m
+
+
+def tree_tall(name="tree-tall", seed=17):
+    """A slim poplar."""
+    m = Model(name, seed)
+    trunk(m, [(0, 0, 0, 0.1), (0, 0, 0.1, 0.065), (0.01, 0, 0.45, 0.05)])
+    foliage(m, [(0, 0, 0.55, 0.22), (0.02, 0.01, 0.82, 0.26), (-0.02, 0, 1.12, 0.25), (0.01, -0.01, 1.4, 0.2), (0, 0.01, 1.64, 0.13)], (0, 0, 1.0), 0.35, 1.7)
+    return m
+
+
+def tree_small(name="tree-small", seed=23):
+    m = Model(name, seed)
+    trunk(m, [(0, 0, 0, 0.085), (0.01, 0, 0.08, 0.055), (-0.01, 0.01, 0.4, 0.04)])
+    foliage(m, [(0, 0, 0.64, 0.27), (0.17, -0.05, 0.54, 0.18), (-0.15, 0.08, 0.56, 0.19), (0.02, 0.1, 0.8, 0.17)], (0, 0, 0.6), 0.36, 0.95)
+    return m
+
+
+def bush(name="bush", seed=29):
+    m = Model(name, seed)
+    foliage(m, [(0, 0, 0.14, 0.21), (0.2, 0.05, 0.1, 0.15), (-0.18, -0.03, 0.11, 0.16), (0.04, -0.14, 0.09, 0.13)], (0, 0, 0), 0.02, 0.34)
+    return m
+
+
+def hedge(name="hedge", seed=37):
+    """1.2 long along x, clipped."""
+    m = Model(name, seed)
+    foliage(m, [(-0.5 + k * 0.2, m.r.uniform(-0.015, 0.015), 0.14, 0.17 + m.r.uniform(-0.01, 0.015)) for k in range(6)], (0, 0, 0.05), 0.02, 0.34, density=2600)
     return m
 
 
 # --- meeple ------------------------------------------------------------------------------------------------------------
-def meeple(name="meeple", emblem=None, seed=2):
+def meeple(name="meeple", seed=2):
     """White, so the viewer can tint it with a player's color."""
     m = Model(name, seed)
     half = [(0, 0.36), (0.1, 0.27), (0.2, 0.06), (0.26, 0.0), (0.56, 0.0), (0.63, 0.06), (0.6, 0.18), (0.38, 0.56), (0.36, 0.68), (0.46, 0.72), (0.74, 0.77), (0.83, 0.87), (0.78, 1.0), (0.64, 1.06), (0.36, 1.14), (0.26, 1.2), (0.26, 1.28), (0.31, 1.4), (0.27, 1.57), (0.15, 1.67), (0, 1.7)]
@@ -391,23 +621,15 @@ def meeple(name="meeple", emblem=None, seed=2):
             tri = [loop[i] for i in t]
             if (tri[1] - tri[0]).cross(tri[2] - tri[0]).y * y < 0: tri.reverse()
             m.face(tri, base, [Vector((0, y, 0))] * 3)
-    if emblem:  # A raised badge on both sides, dark so it shows on every player color.
-        shape = {"circle": [(math.cos(k * math.pi / 12), math.sin(k * math.pi / 12)) for k in range(24)]}[emblem]
-        for y in (-1, 1):
-            c = Vector((0, y * (depth + 0.012), 0.86)); q = [c + Vector((x * 0.17, 0, z * 0.17)) for x, z in shape]
-            if y > 0: q.reverse()
-            m.face(q, Vector((0.05, 0.055, 0.05)))
-            for k in range(len(q)): m.face([q[k] - Vector((0, y * 0.02, 0)), q[(k + 1) % len(q)] - Vector((0, y * 0.02, 0)), q[(k + 1) % len(q)], q[k]], Vector((0.09, 0.095, 0.09)))
     return m
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 KIT = {
-    "wall": lambda: wall(), "wall-blocks": lambda: wall("wall-blocks", rough=False),
-    "tower": lambda: tower(), "tower-blocks": lambda: tower("tower-blocks", rough=False),
-    "house": lambda: house(), "house-shingle": lambda: house("house-shingle", "shingle", 9),
-    "tree": lambda: tree(), "tree-smooth": lambda: tree("tree-smooth", False),
-    "meeple": lambda: meeple(), "meeple-badge": lambda: meeple("meeple-badge", "circle"),
+    "wall-1": lambda: wall("wall-1", 3), "wall-2": lambda: wall("wall-2", 5), "tower": tower, "gate": gate,
+    "house": house, "cottage": cottage, "monastery": monastery,
+    "road": lambda: road("road", False, 51), "road-bend": lambda: road("road-bend", True, 52), "fence": fence,
+    "tree": tree, "tree-tall": tree_tall, "tree-small": tree_small, "bush": bush, "hedge": hedge, "meeple": meeple,
 }
 for key, build in KIT.items():
-    if ONLY == "all" or key in ONLY.split(","): build().save(*((0.35, 0.5) if key.startswith("meeple") else (0.62, 0.55)))
+    if ONLY == "all" or key in ONLY.split(","): build().save(*((0.35, 0.5) if key == "meeple" else (0.62, 0.55)))

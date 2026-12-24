@@ -4,21 +4,22 @@
 
 ## Now
 
-- [ ] 2.4 Small model kit: four samples built, waiting for a choice between the options in `prototypes/2026-12-model-samples/`
+- [ ] 2.5 Diorama of nine connected tiles, then Gate 2
 
 ## Next
 
-- [ ] 2.5 Diorama of nine connected tiles, then Gate 2
+- [ ] Phase 3: baseline agents and first experiments
 
 ## Later
 
-- [ ] Phases 3 to 9
+- [ ] Phases 4 to 9
 - [ ] Test the 3D view on a phone (Phase 4)
 - [ ] With the agent framework (Phase 3): give each seat its own random stream, and pick uniformly without the 1 in 4 billion rounding bias
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-23: 2.4 Model kit: 16 models in the style of column A. A full board of them takes about 14 ms per frame on integrated graphics
 - 2026-12-23: 2.3 Baked contact shading chosen over live: half the frame time on integrated graphics, and nearly the same picture
 - 2026-12-23: 2.2 Style guide approved. Fonts and Three.js added
 - 2026-12-23: 2.1 Look A, the painted model, chosen from three rendered directions
