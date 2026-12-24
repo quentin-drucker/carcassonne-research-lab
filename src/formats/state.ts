@@ -40,14 +40,14 @@ export function featureStates(land: Landscape, players = 0): FeatureState[] {
     .sort(byPlace);
 }
 
-/** The position after a finished turn, in the standard form of docs/formats.md. */
+/** The position after a finished turn or after final scoring, in the standard form of docs/formats.md. */
 export function turnState(game: Game, deckLeft: number) {
   const { land, owner } = game;
   const all = land.cells.flatMap((_, turn) => land.segmentsOf(turn));
   return {
     format: "turn-state/1",
     turn: game.turn,
-    final: false,
+    final: game.final,
     deckLeft,
     scores: [...game.scores],
     supply: [...game.supply],
