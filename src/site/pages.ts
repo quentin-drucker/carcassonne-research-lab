@@ -1,7 +1,7 @@
 // The reading pages of the site as HTML. Every measured number comes from the two files in data/site/.
 import results from "../../data/site/first-results.json" with { type: "json" };
 import tables from "../../data/site/table-results.json" with { type: "json" };
-import { THEMES, cssVariables } from "../design/tokens.ts";
+import { PLAYERS, THEMES, cssVariables } from "../design/tokens.ts";
 import { sizeChart } from "./sizes.ts";
 
 const { tournament, seats } = results;
@@ -100,7 +100,7 @@ const TILES = 71;
 /** Turns of a seat when no tile is discarded. */
 export const turnsOf = (seat: number, players: number) => Math.ceil((TILES - seat) / players);
 
-/** One panel per number of players. The dashed line is an equal share. A hollow mark is a seat with one turn fewer than the first. */
+/** One panel per number of players. The dashed line is an equal share. Marks have the color of the seat on the board. A hollow mark is a seat with one turn fewer than the first. */
 function seatChart(): string {
   const rows = seats.filter((r) => r.agent === "balanced"), top = 0.6, height = 190, y = (v: number) => 24 + height * (1 - v / top);
   return `<div class="panels">${rows.map(({ players, seats }) => {
@@ -108,7 +108,7 @@ function seatChart(): string {
     const grid = [0, 0.2, 0.4, 0.6].map((v) => `<line class="grid" x1="${left}" x2="${width}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 8}" y="${y(v) + 5}" text-anchor="end">${percent(v)}</text>`).join("");
     const marks = seats.map((s, i) => {
       const fewer = turnsOf(i, players) < turnsOf(0, players);
-      return `<g><title>Seat ${i + 1}: ${percent(s.share, 1)}, 95% interval ${range(s.low, s.high)}</title><rect x="${x(i) - step / 2}" y="24" width="${step}" height="${height}" fill="transparent"/><line class="spread" x1="${x(i)}" x2="${x(i)}" y1="${y(s.low)}" y2="${y(s.high)}"/><circle class="${fewer ? "fewer" : "more"}" cx="${x(i)}" cy="${y(s.share)}" r="6"/><text class="value" x="${x(i)}" y="${y(s.share) - 13}" text-anchor="middle">${percent(s.share)}</text><text x="${x(i)}" y="${height + 44}" text-anchor="middle">${i + 1}</text><text x="${x(i)}" y="${height + 64}" text-anchor="middle">${turnsOf(i, players)}</text></g>`;
+      return `<g><title>Seat ${i + 1}, ${PLAYERS[i]!.name.toLowerCase()}: ${percent(s.share, 1)}, 95% interval ${range(s.low, s.high)}</title><rect x="${x(i) - step / 2}" y="24" width="${step}" height="${height}" fill="transparent"/><line class="spread" x1="${x(i)}" x2="${x(i)}" y1="${y(s.low)}" y2="${y(s.high)}"/><circle class="seat" cx="${x(i)}" cy="${y(s.share)}" r="7" fill="${PLAYERS[i]!.color}"/>${fewer ? `<circle class="hole" cx="${x(i)}" cy="${y(s.share)}" r="3"/>` : ""}<text class="value" x="${x(i)}" y="${y(s.share) - 14}" text-anchor="middle">${percent(s.share)}</text><text x="${x(i)}" y="${height + 44}" text-anchor="middle">${i + 1}</text><text x="${x(i)}" y="${height + 64}" text-anchor="middle">${turnsOf(i, players)}</text></g>`;
     }).join("");
     return `<figure><figcaption>${players} players</figcaption><svg viewBox="0 0 ${width} ${height + 72}" width="${width}" height="${height + 72}" role="img" aria-label="Win share by seat with ${players} players: ${seats.map((s) => percent(s.share)).join(", ")}">${grid}<line class="equal" x1="${left}" x2="${width}" y1="${y(1 / players)}" y2="${y(1 / players)}"/>${marks}<text x="${left - 8}" y="${height + 44}" text-anchor="end">Seat</text><text x="${left - 8}" y="${height + 64}" text-anchor="end">Turns</text></svg></figure>`;
   }).join("")}</div>`;
@@ -154,7 +154,7 @@ ${EQUAL}
 <section><h2>Does moving first help?</h2>
 <p>With two balanced players, the first wins ${percent(firstSeat("balanced", 2).share, 1)} of the games. With more players, the number of turns seems to matter more than who starts: the 71 tiles rarely divide evenly, so some seats get one turn fewer.</p>
 ${seatChart()}
-<p class="note"><svg class="key" viewBox="0 0 16 16" aria-hidden="true"><circle class="more" cx="8" cy="8" r="6"/></svg> As many turns as the first seat <svg class="key" viewBox="0 0 16 16" aria-hidden="true"><circle class="fewer" cx="8" cy="8" r="6"/></svg> One turn fewer <svg class="key" viewBox="0 0 16 16" aria-hidden="true"><line class="equal" x1="0" x2="16" y1="8" y2="8"/></svg> Equal share</p>
+<p class="note"><svg class="key" viewBox="0 0 16 16" aria-hidden="true"><circle class="seat plain" cx="8" cy="8" r="7"/></svg> As many turns as the first seat <svg class="key" viewBox="0 0 16 16" aria-hidden="true"><circle class="seat plain" cx="8" cy="8" r="7"/><circle class="hole" cx="8" cy="8" r="3"/></svg> One turn fewer <svg class="key" viewBox="0 0 16 16" aria-hidden="true"><line class="equal" x1="0" x2="16" y1="8" y2="8"/></svg> Equal share. Each seat has its meeple color from the replays.</p>
 <p>Turns do not explain everything. With five players, the last seat wins ${percent(last[4]!.share)} and the second only ${percent(last[1]!.share)}, with equally many turns. I noticed this pattern after seeing the results, so it still needs a test of its own.</p>
 <details><summary>All seats and players</summary><div class="scroll"><table><thead><tr><th scope="col">Player</th><th scope="col">Players</th><th scope="col">Win share by seat</th><th scope="col">95% interval, first seat</th></tr></thead><tbody>${seatTable}</tbody></table></div></details></section>
 <section><h2>How far to trust this</h2><ul>

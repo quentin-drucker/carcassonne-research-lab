@@ -96,7 +96,7 @@ const badge = (player: number) => `<span class="badge" style="color:${PLAYERS[pl
 function report(): void {
   const { scores, supply } = game!, before = step ? gameAt(record!, step - 1).scores : scores, turn = record!.turns[step - 1];
   $("#scores").innerHTML = record!.agents.map((_, p) => `<li ${turn?.player === p ? 'class="moved"' : ""}>${badge(p)}<span class="name">${nameOf(p)}</span><strong>${scores[p]}</strong>
-    <span class="supply" role="img" aria-label="${plural(supply[p]!, "meeple")} left">${Array.from({ length: 7 }, (_, i) => `<i class="${i < supply[p]! ? "" : "used"}">${icon(ICONS.meeple, true)}</i>`).join("")}</span></li>`).join("");
+    <span class="supply" style="color:${PLAYERS[p]!.color}" role="img" aria-label="${plural(supply[p]!, "meeple")} left">${Array.from({ length: 7 }, (_, i) => `<i class="${i < supply[p]! ? "" : "used"}">${icon(ICONS.meeple, true)}</i>`).join("")}</span></li>`).join("");
   const gained = scores.map((s, p) => [p, s - before[p]!] as const).filter(([, points]) => points > 0);
   const points = gained.length ? `<ul class="gains">${gained.map(([p, n]) => `<li>${badge(p)}${nameOf(p)} <strong>+${n}</strong></li>`).join("")}</ul>` : "";
   const best = Math.max(...scores), winners = scores.flatMap((s, p) => (s === best ? [p] : []));

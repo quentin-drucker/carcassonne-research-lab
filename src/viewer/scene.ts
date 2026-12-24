@@ -1,7 +1,7 @@
 // Builds the 3D board from placed tiles and meeples.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PLAYERS, TERRAIN, type TableKind, VIEW } from "../design/tokens.ts";
+import { PLAYERS, TERRAIN, THEMES, type TableKind, VIEW } from "../design/tokens.ts";
 import { segments, tileType } from "../engine/tiles.ts";
 import { type Area, FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
 import { type Room, furnish } from "./room.ts";
@@ -127,10 +127,16 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
   const toward = THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7; // Standing meeples face the camera. Lying ones rest on their back with the head pointing away.
   let now: View = { count: 0, meeples: [], scenery: true, flat: false };
 
+  // From above, a pale edge keeps green meeples apart from grass and black ones from shadows.
+  const halo = models.get("meeple")!.clone(), haloPaint = new THREE.MeshBasicNodeMaterial({ color: THEMES.analysis.text, side: THREE.BackSide });
+  halo.computeBoundingBox(); const heart = halo.boundingBox!.getCenter(new THREE.Vector3());
+  halo.translate(-heart.x, -heart.y, -heart.z).scale(1.2, 1.2, 1).translate(heart.x, heart.y, heart.z);
+
   function figure(m: Meeple, material: THREE.Material, flat: boolean): THREE.Mesh {
     const mesh = new THREE.Mesh(models.get("meeple")!, material), lies = m.lying || flat, slide = lies ? HALF_MEEPLE : 0;
     mesh.position.set(m.x + slide * Math.sin(toward), m.lying ? 0.24 : flat ? 1.8 : 0.02, m.z + slide * Math.cos(toward));
     mesh.rotation.set(lies ? -Math.PI / 2 : 0, toward, 0, "YXZ");
+    if (flat) mesh.add(new THREE.Mesh(halo, haloPaint));
     return mesh;
   }
 
@@ -183,12 +189,12 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
         arriving.add(copy); mesh.count = i; mesh.visible = i > 0;
       }
       thin.top.map = top.map; thin.top.needsUpdate = true; ground.material = [thin.side, thin.side, thin.top, thin.side, thin.side, thin.side];
-      folk.forEach((m) => { m.material = thin.cloth[m.userData.player]!; m.userData = { ...m.userData, base: m.position.y }; });
+      folk.forEach((m) => { for (const edge of m.children) edge.visible = false; m.material = thin.cloth[m.userData.player]!; m.userData = { ...m.userData, base: m.position.y }; });
       solid = () => {
         arriving.clear(); arriving.position.set(0, 0, 0); arriving.rotation.y = ground.rotation.y = 0; ground.material = [side, side, top, side, side, side]; ground.position.y = 0;
         for (const o of offers.children) o.visible = true;
         kinds.forEach((k, i) => { k.mesh.count = full[i]!; k.mesh.visible = full[i]! > 0; });
-        folk.forEach((m, i) => { m.material = cloth[m.userData.player]!; m.position.y = height[i]!; });
+        folk.forEach((m, i) => { for (const edge of m.children) edge.visible = true; m.material = cloth[m.userData.player]!; m.position.y = height[i]!; });
       };
     }
     return ground;
@@ -205,16 +211,19 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
   }
 
   function arrive(progress: number): void {
-    if (progress >= 1) { settle(); edgePaint.opacity = 1; edge.position.y = 0; drawShadows(); return; }
+    if (progress >= 1) { settle(); edgePaint.opacity = rimPaint.opacity = 1; edge.position.y = 0; drawShadows(); return; }
     const ground = loosen(), height = DROP * (1 - progress) ** 2;
     arriving.position.y = ground.position.y = edge.position.y = height;
     for (const m of people.children) if (m.userData.base !== undefined) m.position.y = m.userData.base + height;
-    for (const m of [thin.paint, thin.side, thin.top, ...thin.cloth, edgePaint]) m.opacity = progress;
+    for (const m of [thin.paint, thin.side, thin.top, ...thin.cloth, edgePaint, rimPaint]) m.opacity = progress;
     sun.shadow.needsUpdate = false; // The shadow falls when the tile lands.
   }
 
   const edgePaint = new THREE.MeshBasicNodeMaterial({ transparent: true }), edge = new THREE.Group(); edge.visible = false; scene.add(edge);
   for (const [x, z, w, d] of [[0, -4.8, 10, 0.4], [0, 4.8, 10, 0.4], [-4.8, 0, 0.4, 9.2], [4.8, 0, 0.4, 9.2]] as const) edge.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d).translate(x, 0.07, z), edgePaint));
+  // A pale line inside the frame, because green vanishes on grass and black in shadow.
+  const rimPaint = new THREE.MeshBasicNodeMaterial({ transparent: true, color: THEMES.analysis.text });
+  for (const [x, z, w, d] of [[0, -4.52, 9.2, 0.16], [0, 4.52, 9.2, 0.16], [-4.52, 0, 0.16, 8.88], [4.52, 0, 0.16, 8.88]] as const) edge.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d).translate(x, 0.07, z), rimPaint));
   const frame = (tile: number | null, color?: string) => {
     edge.visible = tile !== null;
     if (tile !== null) { edge.position.set(tiles[tile]!.x * TILE, 0, -tiles[tile]!.y * TILE); edgePaint.color.set(color!); }
@@ -255,10 +264,10 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
 
   // Free places are flat plates on the table. Meeple spots are figures, solid when chosen.
   const offers = new THREE.Group(), plate = new THREE.BoxGeometry(TILE - 0.6, 0.12, TILE - 0.6), plateEdge = new THREE.EdgesGeometry(plate); scene.add(offers);
-  const platePaint = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.24, depthWrite: false }), linePaint = new THREE.LineBasicNodeMaterial({ transparent: true, opacity: 0.9 });
+  const platePaint = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.24, depthWrite: false }), linePaint = new THREE.LineBasicNodeMaterial({ color: THEMES.analysis.text, transparent: true, opacity: 0.9 });
   const ghost = colors.map((color) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6, transparent: true, opacity: 0.65 }));
   function offer(free: readonly { x: number; y: number }[], spots: readonly Meeple[], chosen: number | null, color: string): void {
-    offers.clear(); platePaint.color.set(color); linePaint.color.set(color);
+    offers.clear(); platePaint.color.set(color);
     for (const { x, y } of free) {
       const mesh = new THREE.Mesh(plate, platePaint); mesh.position.set(x * TILE, -0.6, -y * TILE); mesh.userData = { x, y };
       mesh.add(new THREE.LineSegments(plateEdge, linePaint)); offers.add(mesh);

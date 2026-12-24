@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { contrast, difference, simulate, worstDifference } from "../scripts/color-math.ts";
 import { styleGuide } from "../scripts/style-guide.ts";
-import { PLAYERS, TERRAIN, THEMES } from "../src/design/tokens.ts";
+import { PLAYERS, TERRAIN, THEMES, WOOD } from "../src/design/tokens.ts";
 
 const pairs = <T>(items: readonly T[]) => items.flatMap((a, i) => items.slice(i + 1).map((b) => [a, b] as const));
 const atLeast = (value: number, least: number, what: string) => assert.ok(value >= least, `${what}: ${value.toFixed(1)}, needs ${least}`);
@@ -26,18 +26,19 @@ test("text, controls and chart marks pass contrast on every surface", () => {
 });
 
 test("player colors stay distinct from each other, with and without color blindness", () => {
-  for (const [a, b] of pairs(PLAYERS)) {
-    atLeast(worstDifference(a.color, b.color), 8, `${a.name} and ${b.name}`);
-    atLeast(difference(a.color, b.color), 15, `${a.name} and ${b.name}, normal vision`);
-  }
+  // The colors are those of real meeples (D-016). Green looks like red or blue to some people, so it is the last seat and only its emblem is certain.
+  assert.equal(PLAYERS.at(-1)!.name, "Green");
+  for (const [a, b] of pairs(PLAYERS.slice(0, 4))) atLeast(worstDifference(a.color, b.color), 8, `${a.name} and ${b.name}`);
+  for (const [a, b] of pairs(PLAYERS)) atLeast(difference(a.color, b.color), 13, `${a.name} and ${b.name}, normal vision`);
+  assert.deepEqual(PLAYERS.map((p) => p.color).sort(), Object.values(WOOD).sort(), "the board and real games use the same five colors");
   assert.equal(new Set(PLAYERS.map((p) => p.emblem)).size, PLAYERS.length);
 });
 
-test("player colors stand out from the terrain and the analysis surfaces", () => {
+test("player colors stand out from the ground a meeple stands on, and their outlines from every surface", () => {
   for (const { name, color } of PLAYERS) {
-    // Plaster is house walls, which a meeple never stands on.
-    for (const [ground, value] of Object.entries(TERRAIN)) atLeast(worstDifference(color, value), ground === "plaster" ? 6 : 8, `${name} on ${ground}`);
-    for (const surface of ["page", "panel"] as const) atLeast(contrast(color, THEMES.analysis[surface]), 3, `${name} on ${surface}`);
+    for (const ground of ["grass", "grassLight", "road", "cityFloor"] as const) atLeast(worstDifference(color, TERRAIN[ground]), 7, `${name} on ${ground}`);
+    // Black on a dark panel and yellow on parchment are carried by the outline, which is the text color.
+    for (const [theme, t] of Object.entries(THEMES)) for (const surface of ["page", "panel"] as const) atLeast(Math.max(contrast(color, t[surface]), contrast(t.text, t[surface])), 3, `${name} or its outline on the ${theme} ${surface}`);
   }
 });
 

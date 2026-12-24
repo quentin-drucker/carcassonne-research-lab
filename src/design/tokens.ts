@@ -3,17 +3,21 @@
 
 export type Emblem = "circle" | "square" | "diamond" | "triangle" | "cross";
 
-/** By seat. One color per player everywhere: board, scoreboard, timeline and charts. The emblem repeats it without color. */
-export const PLAYERS: { name: string; color: string; emblem: Emblem }[] = [
-  { name: "Blue", color: "#2778fa", emblem: "circle" },
-  { name: "Gold", color: "#f7cc4b", emblem: "square" },
-  { name: "Magenta", color: "#cf38c9", emblem: "diamond" },
-  { name: "White", color: "#fffdf8", emblem: "triangle" },
-  { name: "Sky", color: "#73b6fa", emblem: "cross" },
-];
+/** The wooden meeples of the classic edition, measured on photos of Quentin's set. The only place player colors are written down. */
+export const WOOD = { red: "#c91418", yellow: "#f7bd12", green: "#1a7f2e", blue: "#1c69a8", black: "#1c1b1a" };
 
-/** The wooden meeples of a real game, for following one. Their names are always shown too, because these colors cannot be chosen for color blindness. */
-export const WOOD = { red: "#c4232b", yellow: "#f0b91d", green: "#1f8a43", blue: "#2467b5", black: "#2b2b2e" };
+/**
+ * By seat. One color per player everywhere: board, scoreboard, timeline and charts.
+ * Real meeples were not chosen for color blindness, so the emblem repeats the color, marks get an outline,
+ * and green, which is hard to tell from red, comes last.
+ */
+export const PLAYERS: { name: string; color: string; emblem: Emblem }[] = [
+  { name: "Red", color: WOOD.red, emblem: "circle" },
+  { name: "Blue", color: WOOD.blue, emblem: "square" },
+  { name: "Yellow", color: WOOD.yellow, emblem: "diamond" },
+  { name: "Black", color: WOOD.black, emblem: "triangle" },
+  { name: "Green", color: WOOD.green, emblem: "cross" },
+];
 
 /** Base colors of the painted miniature. Materials may vary them slightly. */
 export const TERRAIN = {
@@ -46,7 +50,7 @@ export interface Theme {
   control: string;
   /** Dividers and gridlines. Decorative, so contrast is low on purpose. */
   line: string;
-  /** For up to four agents or groups, always in this order. Everything else is `context` with a label. */
+  /** For up to four agents or groups, always in this order: red, blue, green and yellow, close to the meeples. Everything else is `context` with a label. */
   series: [string, string, string, string];
   context: string;
   /** Low to high. */
@@ -65,10 +69,10 @@ export const THEMES: { reading: Theme; analysis: Theme } = {
     warning: "#8f3f27",
     control: "#7d7763",
     line: "#d9cfba",
-    series: ["#813a30", "#184da3", "#568502", "#a75fb7"],
+    series: ["#be2325", "#1c69a8", "#0d3c1e", "#a5801c"],
     context: "#87826f",
     sequential: ["#dfe3cd", "#b9c6a1", "#8fa577", "#668256", "#405b40", "#243a28"],
-    diverging: ["#813a30", "#bf8a7c", "#ddd5c6", "#7f97c4", "#184da3"],
+    diverging: ["#b01f21", "#d38f87", "#ddd5c6", "#88a9c9", "#1c5f98"],
   },
   analysis: {
     page: "#1f2521",
@@ -79,10 +83,10 @@ export const THEMES: { reading: Theme; analysis: Theme } = {
     warning: "#eda184",
     control: "#7f8a80",
     line: "#424b45",
-    series: ["#bb584a", "#557ab8", "#6cb17b", "#ad87ed"],
+    series: ["#d94547", "#387cb3", "#6bb084", "#f5b914"],
     context: "#8a8d82",
     sequential: ["#37453a", "#4d664c", "#698560", "#8aa37a", "#b1c39b", "#dde6c9"],
-    diverging: ["#dd7f6f", "#935549", "#4a4f4a", "#56719f", "#7fa3e0"],
+    diverging: ["#e8716c", "#98484a", "#4a4f4a", "#3f6c94", "#74aedd"],
   },
 };
 
