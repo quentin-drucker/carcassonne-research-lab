@@ -6,7 +6,7 @@ The "Real game" page copies a game from the table, tile by tile or from a photo,
 
 `src/vision/` finds a first tile, then grows the grid outward from the clearest neighbor, also across gaps. Each square is compared with all 24 tiles in four turns. The comparison ignores the worst-fitting 30% of a tile, so a meeple on it costs little. The tiles found first then correct the colors of the photo, and the board is read again. Meeples are what differs from the expected tile and has the color of a player in the game.
 
-`data/tiles/looks.json` holds 16 x 16 blurred color measurements per tile type, made by `prototypes/2026-12-tile-reading/learn.py`. The photos show the publisher's artwork, so they stay out of the repository.
+`data/tiles/looks.json` holds 16 x 16 blurred color measurements per tile type, made by `prototypes/2026-12-tile-reading/learn.py`. The photos show the publisher's artwork, so they stay out of the repository. The one exception, at Quentin's request, is a board photo seen for a few seconds in the README trailer.
 
 ## Result (2026-12-24)
 
