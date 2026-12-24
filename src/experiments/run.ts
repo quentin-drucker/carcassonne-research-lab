@@ -15,8 +15,8 @@ export interface Manifest extends Experiment {
   files?: { path: string; sha256: string }[];
 }
 
-/** Decks per block. */
-const BLOCK = 25;
+/** Most decks per block. Small runs use smaller blocks, so every core has work until the end. */
+const MOST = 25;
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
@@ -64,7 +64,7 @@ export async function runExperiment(experiment: Experiment, codeCommit: string, 
     manifest = saved;
   } else save(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
 
-  const { first, count } = experiment.tileSeeds;
+  const { first, count } = experiment.tileSeeds, BLOCK = Math.min(MOST, Math.ceil(count / 200));
   const all = Array.from({ length: Math.ceil(count / BLOCK) }, (_, i) => ({ first: first + i * BLOCK, count: Math.min(BLOCK, count - i * BLOCK) }));
   const fileOf = (block: { first: number }) => join(blocks, `${block.first}.jsonl`);
   const todo = all.filter((b) => !existsSync(fileOf(b)));

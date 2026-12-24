@@ -1,0 +1,33 @@
+{
+  "id": "experts-5",
+  "question": "Do the same players do well at a table of 5?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "expert",
+      "version": 1
+    },
+    {
+      "name": "loner",
+      "version": 1
+    },
+    {
+      "name": "spender",
+      "version": 1
+    },
+    {
+      "name": "instinct",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 5,
+  "tileSeeds": {
+    "first": 2230000,
+    "count": 600
+  }
+}

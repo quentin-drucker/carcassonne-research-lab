@@ -131,3 +131,12 @@ Context: The first public pages need text, two charts and the replay, and their 
 Decision: A script writes the reading pages as static HTML from one data file, and esbuild bundles the replay. Tests compare the data file with the findings report, and with the raw games where those exist.
 Alternatives: Vite, as planned (it brings esbuild or a similar bundler plus a second development server, and `npm run view` already serves the source). Drawing the pages in the browser (slower, and empty without scripts).
 Trade-offs: No automatic page reload while editing.
+
+## D-015 — Thinking ahead by sampled futures, not a search tree (2026-12-23)
+
+Status: accepted
+Context: Quentin asked for players that think further than one turn. A turn has about 40 to 70 legal moves and up to 24 tiles can follow.
+Decision: Rank the moves by a tuned judgment, then try the best 8 (master: 16) in sampled futures of 6 turns, dropping the worse half after each round. The value of a future is the difference in points from the strongest opponent.
+Evidence: 95% against the same judgment without looking ahead on 48 pilot decks. No clear gain beyond 6 turns (docs/agents.md).
+Alternatives: Monte Carlo tree search (step 6.2). With so many moves and tiles a tree rarely visits the same position twice, so it would mostly repeat this with more bookkeeping. Playing every future to the end (far slower, and 16 turns were no better than 6). Machine learning (a later, separate decision).
+Trade-offs: The player assumes others judge as it does. A tree could still win where one exact reply matters, which stays untested.

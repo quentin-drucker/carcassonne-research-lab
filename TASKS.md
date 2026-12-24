@@ -5,6 +5,7 @@
 ## Now
 
 - [ ] Results and replays for 3 to 5 players, by [analysis plan 2](docs/analysis-plan-2.md)
+- [ ] 6.1 to 6.3 (pulled forward at Quentin's request): players that think ahead, tested by [analysis plan 3](docs/analysis-plan-3.md)
 - [ ] Playing against the computer players on the same board
 - [ ] Gate 4: Quentin reviews the site, then the repository and the site go public
 
