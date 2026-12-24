@@ -18,7 +18,7 @@ export const THINKING = {
 export const LEVELS = { off: 0, normal: 1, more: 1.6 };
 export type Level = keyof typeof LEVELS;
 export interface Style { thinking: keyof typeof THINKING; /** Holding back the strongest opponent. */ rivals: Level; /** Keeping meeples free. */ meeples: Level; /** Points that unfinished features may still bring. */ promises: Level }
-export const STRONGEST: Style = { thinking: "master", rivals: "normal", meeples: "normal", promises: "normal" };
+export const STRONGEST: Style = { thinking: "deep", rivals: "normal", meeples: "normal", promises: "normal" };
 
 export interface Advised {
   x: number; y: number; rotation: Rotation;

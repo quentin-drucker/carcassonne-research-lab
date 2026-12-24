@@ -64,7 +64,7 @@ The "Real game" page asks the same search for the best moves (`src/evaluation/ad
 | Thinking | Quick: 8 moves, 4 futures at first, like the expert. Master: 16 and 8. Deep: 24 and 24 |
 | Opponents, meeples, unfinished features | The weight of that idea: 0, as tuned, or 1.6 times as much |
 
-At the master setting it plays about as well as `master@1`: it won 47.2% ± 6.1 of 160 games on 80 pilot decks. The other weights are for trying out styles. Only the tuned ones were chosen because they win. With the last tile, tests compare the advice with every legal move. Before that it is an estimate, and no proof that a move is the best.
+Deep is the default. Against `master@1`, on 80 pilot decks and 160 two-player games each, deep won 59.4% ± 6.8 and the master setting 47.2% ± 6.1. Deep takes about four times as long as the master setting. Tables of three or more were not tested. The other weights are for trying out styles. Only the tuned ones were chosen because they win. With the last tile, tests compare the advice with every legal move. Before that it is an estimate, and no proof that a move is the best.
 
 ## Limits
 
