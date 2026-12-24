@@ -8,7 +8,6 @@
 
 ## Next
 
-- [ ] 1.3 Connected features, with undo
 - [ ] 1.4 Meeples, majorities and mid-game scoring
 - [ ] 1.5 Final scoring and full games
 - [ ] 1.7 Speed pass
@@ -21,6 +20,7 @@
 
 ## Done
 
+- 2026-12-23: 1.3 Connected features with exact undo, equal to a full recount and to the joined tile drawings
 - 2026-12-23: 1.2 Placement and legal moves, equal to a brute-force search over 60 random games
 - 2026-12-23: **Gate 0** passed. Ruleset, name and research questions confirmed
 - 2026-12-23: 1.1 Tile catalog, checked against two sources and by drawing
