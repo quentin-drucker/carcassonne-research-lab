@@ -18,7 +18,7 @@ export const DIORAMA: { tiles: PlacedTile[]; meeples: Meeple[] } = {
     { x: 0.6, z: -6.6, player: 0 },
     { x: 10, z: 8.6, player: 1 },
     { x: 1.9, z: 12.4, player: 0 },
-    { x: -7.6, z: 8.2, player: 1, lying: true },
+    { x: -7.98, z: 7.44, player: 1, lying: true },
   ],
 };
 

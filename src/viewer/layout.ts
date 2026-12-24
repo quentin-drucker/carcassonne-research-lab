@@ -189,6 +189,60 @@ function tilePieces(placed: PlacedTile, seed: number): Piece[] {
   return pieces;
 }
 
+/** How much room each fixed model needs around its middle. Roads need none. */
+const ROOM: Record<string, number> = { tower: 0.45, "wall-1": 0.4, "wall-2": 0.4, gate: 1.1, keep: 1.5, monastery: 2.3, crossing: 1.1 };
+/** One spot in each half-side, numbered like the ports in the tile data. */
+const PORT: readonly Point[] = [[-2.5, -4.9], [2.5, -4.9], [4.9, -2.5], [4.9, 2.5], [2.5, 4.9], [-2.5, 4.9], [-4.9, 2.5], [-4.9, -2.5]];
+const GRID = Array.from({ length: 50 }, (_, i) => i / 5 - 4.9);
+
+/** Every grid spot of one field: all that can be reached from its half-sides without crossing a wall or a road. */
+function fieldSpots(tile: TileType, field: number): Point[] {
+  const cities = tile.cities.map((c) => cityShape(c.sides).rings), roads = tile.roads.map((r) => roadLine(r.sides));
+  const index = ([x, z]: Point) => Math.round((z + 4.9) * 5) * 50 + Math.round((x + 4.9) * 5);
+  const reached = new Set<number>(), queue = tile.fields[field]!.ports.map((p) => index(PORT[p]!));
+  while (queue.length) {
+    const i = queue.pop()!, p: Point = [GRID[i % 50]!, GRID[Math.floor(i / 50)]!];
+    if (reached.has(i) || cities.some((c) => inRings(c, p)) || roads.some((r) => toLine(p, r) < 0.4)) continue;
+    reached.add(i);
+    if (i % 50) queue.push(i - 1);
+    if (i % 50 < 49) queue.push(i + 1);
+    if (i >= 50) queue.push(i - 50);
+    if (i < 2450) queue.push(i + 50);
+  }
+  return [...reached].map((i) => [GRID[i % 50]!, GRID[Math.floor(i / 50)]!]);
+}
+
+const spots = new Map<string, Point>();
+
+/** Where a meeple stands on an unturned tile: the roomiest spot of its city, road or field. */
+function roomiest(tile: TileType, segment: string): Point {
+  const key = `${tile.id} ${segment}`, known = spots.get(key);
+  if (known) return known;
+  const n = Number(segment[1]), kind = segment[0];
+  const road = kind === "r" ? roadLine(tile.roads[n]!.sides) : undefined;
+  const candidates = road ? Array.from({ length: 41 }, (_, k) => along(road, (lineLength(road) * k) / 40)).filter((p) => !tile.cities.some((c) => inRings(cityShape(c.sides).rings, p)))
+    : kind === "f" ? fieldSpots(tile, n)
+    : GRID.flatMap((z) => GRID.map((x): Point => [x, z])).filter((p) => inRings(cityShape(tile.cities[n]!.sides).rings, p));
+  const solid = tilePieces({ tile: tile.id, x: 0, y: 0, rotation: 0 }, 0).filter((p) => !p.scenery && p.model in ROOM);
+  const others = kind === "f" ? tile.roads.map((r) => roadLine(r.sides)) : [];
+  const room = (p: Point) => Math.min(5 - Math.max(Math.abs(p[0]), Math.abs(p[1])), ...solid.map((s) => distance(p, [s.x, s.z]) - ROOM[s.model]!), ...others.map((r) => toLine(p, r) - 0.45));
+  // Rounded, so that equally roomy spots go to the one nearest the middle.
+  const value = (p: Point) => Math.round(room(p) * 4) - Math.hypot(...p) / 20;
+  const best = candidates.reduce((a, b) => (value(b) > value(a) ? b : a));
+  spots.set(key, best);
+  return best;
+}
+
+/** A meeple on a segment such as c0, r1, f0 or m. Meeples on fields lie down. */
+export function meepleSpot(placed: PlacedTile, segment: string, player: number): Meeple {
+  if (segment === "m") { // In the yard, on the side the camera looks from.
+    const angle = (VIEW.camera.azimuth * Math.PI) / 180, [x, z] = toBoard(placed, [0, 0]);
+    return { x: x + 3.05 * Math.cos(angle), z: z - 3.05 * Math.sin(angle), player };
+  }
+  const [x, z] = toBoard(placed, roomiest(tileType(placed.tile), segment));
+  return { x, z, player, ...(segment[0] === "f" && { lying: true }) };
+}
+
 const within = (random: Random, reach: number): Point => [(random() * 2 - 1) * reach, (random() * 2 - 1) * reach];
 
 /** Every piece on the board. Neighboring tiles share the towers on their corners. */

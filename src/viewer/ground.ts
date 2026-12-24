@@ -5,9 +5,6 @@ import { type Random, seededRandom } from "../engine/random.ts";
 import { tileType } from "../engine/tiles.ts";
 import { type Piece, type PlacedTile, type Point, TILE, cityShape, toBoard } from "./layout.ts";
 
-/** Pixels per unit for a small board. Larger boards share the same picture size. */
-const SHARPNESS = 128, LARGEST = 4096;
-
 export interface Area { x: number; z: number; width: number; depth: number }
 
 export function areaOf(tiles: readonly PlacedTile[]): Area {
@@ -24,15 +21,51 @@ function layer(area: Area, scale: number): [HTMLCanvasElement, CanvasRenderingCo
   return [canvas, c];
 }
 
-/** Soft spots of the given colors, drawn once and blurred together. */
-function mottle(c: CanvasRenderingContext2D, area: Area, random: Random, colors: string[], perUnit: number, size: number, alpha: number, blur: number, scale: number): void {
-  const [canvas, d] = layer(area, scale / 2);
-  for (let i = 0; i < area.width * area.depth * perUnit; i++) {
-    d.globalAlpha = alpha * random(); d.fillStyle = colors[Math.floor(random() * colors.length)]!;
-    const r = size * (0.3 + random() ** 2);
-    d.beginPath(); d.ellipse(area.x + random() * area.width, area.z + random() * area.depth, r, r * 0.7, random() * 3, 0, 7); d.fill();
+/** The pattern repeats after this many units, which is four tiles. */
+const REPEAT = 4 * TILE, EDGE = 2;
+const SHEET: Area = { x: -EDGE, z: -EDGE, width: REPEAT + 2 * EDGE, depth: REPEAT + 2 * EDGE };
+
+/** Picks random spots and paints each, again beyond the opposite edge if it is near one, so that the sheet repeats without a seam. */
+function scatter(random: Random, count: number, pick: () => (x: number, z: number) => void): void {
+  const copies = (v: number) => [v, ...(v < EDGE ? [v + REPEAT] : v > REPEAT - EDGE ? [v - REPEAT] : [])];
+  for (let i = 0; i < count; i++) {
+    const x = random() * REPEAT, z = random() * REPEAT, paint = pick();
+    for (const a of copies(x)) for (const b of copies(z)) paint(a, b);
   }
-  c.save(); c.filter = `blur(${blur * scale}px)`; c.drawImage(canvas, area.x, area.z, area.width, area.depth); c.restore();
+}
+
+/** Soft spots of the given colors, drawn once and blurred together. */
+function mottle(c: CanvasRenderingContext2D, random: Random, colors: string[], perUnit: number, size: number, alpha: number, blur: number, scale: number): void {
+  const [canvas, d] = layer(SHEET, scale / 2);
+  scatter(random, REPEAT * REPEAT * perUnit, () => {
+    const strength = alpha * random(), color = colors[Math.floor(random() * colors.length)]!, r = size * (0.3 + random() ** 2), turn = random() * 3;
+    return (x, z) => { d.globalAlpha = strength; d.fillStyle = color; d.beginPath(); d.ellipse(x, z, r, r * 0.7, turn, 0, 7); d.fill(); };
+  });
+  c.save(); c.filter = `blur(${blur * scale}px)`; c.drawImage(canvas, SHEET.x, SHEET.z, SHEET.width, SHEET.depth); c.restore();
+}
+
+function grassSheet(scale: number): HTMLCanvasElement {
+  const random = seededRandom(1, "ground"), [canvas, c] = layer(SHEET, scale);
+  c.fillStyle = TERRAIN.grass; c.fillRect(SHEET.x, SHEET.z, SHEET.width, SHEET.depth);
+  mottle(c, random, [TERRAIN.grassLight, TERRAIN.treeLight, TERRAIN.tree], 3, 1.1, 0.35, 0.25, scale);
+  c.lineWidth = 0.018; c.globalAlpha = 0.28; // Short brush strokes, so the grass is not smooth up close.
+  scatter(random, REPEAT * REPEAT * 45, () => {
+    const color = random() < 0.55 ? TERRAIN.grassLight : TERRAIN.tree, dx = (random() - 0.5) * 0.06, dz = -0.05 - random() * 0.07;
+    return (x, z) => { c.strokeStyle = color; c.beginPath(); c.moveTo(x, z); c.lineTo(x + dx, z + dz); c.stroke(); };
+  });
+  return canvas;
+}
+
+function pavingSheet(scale: number): HTMLCanvasElement {
+  const random = seededRandom(1, "paving"), [canvas, f] = layer(SHEET, scale);
+  f.fillStyle = TERRAIN.cityFloor; f.fillRect(SHEET.x, SHEET.z, SHEET.width, SHEET.depth);
+  mottle(f, random, [TERRAIN.road, TERRAIN.soil, TERRAIN.stone], 3, 0.8, 0.3, 0.2, scale);
+  f.strokeStyle = TERRAIN.soil; f.lineWidth = 0.014;
+  scatter(random, REPEAT * REPEAT * 30, () => { // Worn paving stones.
+    const alpha = 0.16 + random() * 0.22, color = random() < 0.6 ? TERRAIN.road : TERRAIN.stone, a = 0.06 + random() * 0.05, b = 0.05 + random() * 0.03, turn = random() * 3;
+    return (x, z) => { f.globalAlpha = alpha; f.fillStyle = color; f.beginPath(); f.ellipse(x, z, a, b, turn, 0, 7); f.fill(); f.stroke(); };
+  });
+  return canvas;
 }
 
 const trace = (c: CanvasRenderingContext2D, tile: PlacedTile, rings: readonly Point[][]) => {
@@ -55,49 +88,34 @@ function footprint(geometry: THREE.BufferGeometry, scale: number): HTMLCanvasEle
 }
 
 const FLAT = new Set(["road", "road-bend", "crops", "tuft", "crossing"]);
+/** How far beyond a tile its neighbors' models still shade it. */
+const REACH = 3;
 
-export function paintGround(tiles: readonly PlacedTile[], pieces: readonly Piece[], models: ReadonlyMap<string, THREE.BufferGeometry>, area: Area): THREE.CanvasTexture {
-  const scale = Math.min(SHARPNESS, LARGEST / Math.max(area.width, area.depth));
-  const random = seededRandom(1, "ground");
-  const [canvas, c] = layer(area, scale);
-  c.fillStyle = TERRAIN.grass; c.fillRect(area.x, area.z, area.width, area.depth);
-  mottle(c, area, random, [TERRAIN.grassLight, TERRAIN.treeLight, TERRAIN.tree], 3, 1.1, 0.35, 0.25, scale);
-  c.lineWidth = 0.018; // Short brush strokes, so the grass is not smooth up close.
-  for (let i = 0; i < area.width * area.depth * 45; i++) {
-    const [x, z] = [area.x + random() * area.width, area.z + random() * area.depth];
-    c.globalAlpha = 0.28; c.strokeStyle = random() < 0.55 ? TERRAIN.grassLight : TERRAIN.tree;
-    c.beginPath(); c.moveTo(x, z); c.lineTo(x + (random() - 0.5) * 0.06, z - 0.05 - random() * 0.07); c.stroke();
-  }
-  c.globalAlpha = 1;
-
-  // Trodden ground: city floors and the monastery yard, on their own layer so the paving stays inside them.
-  const [floor, f] = layer(area, scale);
-  f.fillStyle = TERRAIN.cityFloor;
-  for (const t of tiles) {
+/** Paints tiles one at a time. The pattern depends only on the place on the board, so neighbors always match. */
+export function groundPainter(models: ReadonlyMap<string, THREE.BufferGeometry>, scale: number): (tile: PlacedTile, pieces: readonly Piece[]) => THREE.CanvasTexture {
+  const grass = grassSheet(scale), paving = pavingSheet(scale), outlines = new Map<string, HTMLCanvasElement>();
+  return (t, pieces) => {
+    const area = areaOf([t]), [canvas, c] = layer(area, scale);
+    const wrap = (v: number) => ((v % REPEAT) + REPEAT) % REPEAT;
+    const lay = (sheet: HTMLCanvasElement) => c.drawImage(sheet, (wrap(Math.round(t.x) * TILE) + EDGE) * scale, (wrap(Math.round(-t.y) * TILE) + EDGE) * scale, TILE * scale, TILE * scale, area.x, area.z, TILE, TILE);
+    lay(grass);
     const type = tileType(t.tile);
-    for (const city of type.cities) { trace(f, t, cityShape(city.sides).rings); f.fill("evenodd"); }
-    if (type.monastery) { f.beginPath(); f.ellipse(...toBoard(t, [0, 0.1]), 2.3, 2.1, 0, 0, 7); f.fill(); }
-  }
-  f.globalCompositeOperation = "source-atop";
-  mottle(f, area, random, [TERRAIN.road, TERRAIN.soil, TERRAIN.stone], 3, 0.8, 0.3, 0.2, scale);
-  for (let i = 0; i < area.width * area.depth * 30; i++) { // Worn paving stones.
-    f.globalAlpha = 0.16 + random() * 0.22; f.fillStyle = random() < 0.6 ? TERRAIN.road : TERRAIN.stone; f.strokeStyle = TERRAIN.soil; f.lineWidth = 0.014;
-    f.beginPath(); f.ellipse(area.x + random() * area.width, area.z + random() * area.depth, 0.06 + random() * 0.05, 0.05 + random() * 0.03, random() * 3, 0, 7); f.fill(); f.stroke();
-  }
-  c.drawImage(floor, area.x, area.z, area.width, area.depth);
+    for (const city of type.cities) { c.save(); trace(c, t, cityShape(city.sides).rings); c.clip("evenodd"); lay(paving); c.restore(); }
+    if (type.monastery) { c.save(); c.beginPath(); c.ellipse(...toBoard(t, [0, 0.1]), 2.3, 2.1, 0, 0, 7); c.clip(); lay(paving); c.restore(); }
 
-  const [feet, s] = layer(area, scale / 2);
-  const outlines = new Map<string, HTMLCanvasElement>();
-  for (const p of pieces) {
-    if (FLAT.has(p.model)) continue;
-    if (!outlines.has(p.model)) outlines.set(p.model, footprint(models.get(p.model)!, scale / 2));
-    s.save(); s.translate(p.x, p.z); s.rotate(-p.turn); s.scale(p.stretch, 1); s.drawImage(outlines.get(p.model)!, -4, -4, 8, 8); s.restore();
-  }
-  s.globalCompositeOperation = "source-in"; s.fillStyle = TERRAIN.soil; s.fillRect(area.x, area.z, area.width, area.depth);
-  c.globalCompositeOperation = "multiply";
-  for (const [blur, alpha] of [[0.35, 0.6], [0.1, 0.6]] as const) { c.filter = `blur(${blur * scale}px)`; c.globalAlpha = alpha; c.drawImage(feet, area.x, area.z, area.width, area.depth); }
+    const around = { x: area.x - REACH, z: area.z - REACH, width: TILE + 2 * REACH, depth: TILE + 2 * REACH };
+    const [feet, s] = layer(around, scale / 2);
+    for (const p of pieces) {
+      if (FLAT.has(p.model) || Math.abs(p.x - t.x * TILE) > TILE / 2 + REACH || Math.abs(p.z + t.y * TILE) > TILE / 2 + REACH) continue;
+      if (!outlines.has(p.model)) outlines.set(p.model, footprint(models.get(p.model)!, scale / 2));
+      s.save(); s.translate(p.x, p.z); s.rotate(-p.turn); s.scale(p.stretch, 1); s.drawImage(outlines.get(p.model)!, -4, -4, 8, 8); s.restore();
+    }
+    s.globalCompositeOperation = "source-in"; s.fillStyle = TERRAIN.soil; s.fillRect(around.x, around.z, around.width, around.depth);
+    c.globalCompositeOperation = "multiply";
+    for (const [blur, alpha] of [[0.35, 0.6], [0.1, 0.6]] as const) { c.filter = `blur(${blur * scale}px)`; c.globalAlpha = alpha; c.drawImage(feet, around.x, around.z, around.width, around.depth); }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
-  return texture;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+    return texture;
+  };
 }

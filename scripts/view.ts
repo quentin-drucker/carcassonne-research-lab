@@ -10,7 +10,7 @@ import { extname, join, normalize, sep } from "node:path";
 
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".json": "application/json", ".css": "text/css" };
 const PUBLIC = ["src", "assets", "data", "node_modules"];
-type Result = { image?: string; error?: string; triangles?: number; gpuMs?: number };
+type Result = { image?: string; error?: string; triangles?: number; gpuMs?: number; buildMs?: number };
 let received: (r: Result) => void = () => {};
 const pictures = process.argv[2] === "pictures";
 
@@ -35,15 +35,16 @@ const page = `http://localhost:${(server.address() as { port: number }).port}/sr
 if (!pictures) console.log(page);
 else {
   const OUT = "artifacts/diorama"; mkdirSync(OUT, { recursive: true });
-  const shots: Record<string, string> = { default: "picture=default", close: "picture=close", top: "picture=top", "top-plain": "picture=top&scenery=off", "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top", weak: "picture=default&gpu=low-power" };
+  const shots: Record<string, string> = { default: "picture=default", close: "picture=close", top: "picture=top", "top-plain": "picture=top&scenery=off", "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top", weak: "picture=default&gpu=low-power",
+    game: "game=balanced-blocker&picture=default", "game-close": "game=balanced-blocker&picture=close", "game-top": "game=balanced-blocker&picture=top", "game-weak": "game=balanced-blocker&picture=default&gpu=low-power", "game-weak-sharp": "game=balanced-blocker&picture=default&gpu=low-power&sharp=1.6" };
   const wanted = process.argv.slice(3);
   for (const [name, query] of Object.entries(shots).filter(([n]) => !wanted.length || wanted.includes(n))) {
-    const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", "--no-first-run", `--user-data-dir=${join(tmpdir(), `diorama-${name === "weak"}`)}`, "--window-size=1650,1100", "--enable-webgpu-developer-features",
-      name === "weak" ? "--force_low_power_gpu" : "--force_high_performance_gpu", `${page}?${query}`], { stdio: "ignore" });
+    const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", "--no-first-run", `--user-data-dir=${join(tmpdir(), `diorama-${name.includes("weak")}`)}`, "--window-size=1650,1100", "--enable-webgpu-developer-features",
+      name.includes("weak") ? "--force_low_power_gpu" : "--force_high_performance_gpu", `${page}?${query}`], { stdio: "ignore" });
     const result = await Promise.race([new Promise<Result>((r) => (received = r)), new Promise<Result>((r) => setTimeout(r, 20000, { error: "no answer in 20 s" }))]);
     edge.kill();
     if (result.image) writeFileSync(`${OUT}/${name}.png`, Buffer.from(result.image.split(",")[1]!, "base64"));
-    console.log(name, result.error ?? `${result.triangles} triangles, ${result.gpuMs?.toFixed(2)} ms`);
+    console.log(name, result.error ?? `${result.triangles} triangles, ${result.gpuMs?.toFixed(2)} ms per frame, built in ${result.buildMs?.toFixed(0)} ms`);
   }
   process.exit();
 }
