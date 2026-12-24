@@ -7,6 +7,7 @@ const CHECKS: Record<string, string[]> = {
   tests: [NODE, "--test"],
   boundaries: [NODE, "scripts/check-boundaries.ts"],
   locks: [NODE, "scripts/locks.ts", "check"],
+  speed: [NODE, "scripts/speed.ts", "1"],
   checker: ["python", "-m", "unittest", "discover", "-s", "oracle"],
 };
 

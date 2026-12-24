@@ -226,3 +226,23 @@ test("undo restores meeples, scores and supply exactly, for whole and half turns
     assert.throws(() => game.undo());
   }
 });
+
+test("a refused placement changes nothing, and the game goes on", () => {
+  const game = new Game(2);
+  const south = cellOf(0, -1);
+  const monastery = TILES.findIndex((t) => t.id === "monastery");
+  const before = JSON.stringify(turnState(game, 71));
+  const moves: number[] = [];
+  game.land.board.placements(monastery, moves);
+  for (const [tile, cell, rotation] of [[253 / 256, south, 0], [TILES.length, south, 0], [-1, south, 0], [monastery, south, 0.1], [monastery, south, 4], [monastery, south, -1], [monastery, 1e9, 0], [monastery, south + 0.5, 0]] as const) {
+    assert.throws(() => game.place(tile, cell, rotation), /illegal placement/, `${tile} ${cell} ${rotation}`);
+    const after: number[] = [];
+    game.land.board.placements(monastery, after);
+    assert.deepEqual([JSON.stringify(turnState(game, 71)), game.placed, after], [before, false, moves]);
+  }
+  game.place(monastery, south, 0);
+  game.finishTurn();
+  game.undo();
+  game.undo();
+  assert.equal(JSON.stringify(turnState(game, 71)), before);
+});

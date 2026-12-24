@@ -165,7 +165,7 @@ export class Landscape {
     return segment;
   }
 
-  /** Segments of the tile placed on the given turn. */
+  /** Segments of the tile placed on the given turn. After an undo the same numbers name another tile's segments, so do not keep them. */
   segmentsOf(turn: number): number[] {
     return LAYOUT[this.typeOf(turn)]!.names.map((_, i) => turn * PER_TILE + i);
   }
@@ -215,6 +215,11 @@ export class Landscape {
     const kind = this.kind(segment);
     if (kind === "field") return false;
     return kind === "monastery" ? this.tileCount(segment) === 9 : this.openSides[this.feature(segment)] === 0;
+  }
+
+  /** Sides through which a road or city can still grow. */
+  openEnds(segment: number): number {
+    return this.openSides[this.feature(segment)]!;
   }
 
   pennants(segment: number): number {

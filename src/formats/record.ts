@@ -1,4 +1,7 @@
+import { isSeed } from "../engine/random.ts";
 import { START_TILE, TILES, segments, tileType } from "../engine/tiles.ts";
+
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((item, i) => item === b[i]);
 
 export interface Turn {
   player: number;
@@ -32,13 +35,14 @@ export function recordProblems(record: GameRecord): string[] {
   const problems: string[] = [];
   const players = record.agents.length;
   if (record.seeds.agents.length !== players) problems.push("one seed is needed per agent");
+  if (![record.seeds.tiles, ...record.seeds.agents].every(isSeed)) problems.push("a seed is not a 32-bit whole number");
   if (record.finalScores.length !== players) problems.push("one final score is needed per agent");
 
   const expected = TILES.flatMap((t) => Array<string>(t.count - (t.id === START_TILE ? 1 : 0)).fill(t.id));
-  if (expected.sort().join() !== [...record.deck].sort().join()) problems.push("deck is not the tile set minus the starting tile");
+  if (!same(expected.sort(), [...record.deck].sort())) problems.push("deck is not the tile set minus the starting tile");
 
   const drawn = [...record.turns.flatMap((t) => [...t.discarded, t.tile]), ...record.endDiscards];
-  if (drawn.join() !== record.deck.join()) problems.push("tiles drawn do not follow the deck order");
+  if (!same(drawn, record.deck)) problems.push("tiles drawn do not follow the deck order");
 
   const used = new Set(["0,0"]);
   record.turns.forEach((turn, i) => {
