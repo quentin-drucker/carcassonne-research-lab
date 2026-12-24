@@ -161,6 +161,7 @@ ${seatChart()}
 <li>The rules exist twice, written separately. Both versions agreed on every turn and score of 10,000 random games.</li>
 <li>I wrote down the questions, tests and predictions before running these games. Some predictions were wrong, and the reports say which.</li>
 <li>I chose the simple players' settings by judgment, so saving meeples could be worth more with other settings. The players that think ahead were tuned on separate games. The three that lack one idea were not tuned again without it.</li>
-<li>How well a player does depends on who else sits at the table. How strong the expert and the master are against people is unknown.</li></ul>
+<li>How well a player does depends on who else sits at the table.</li>
+<li>I have not measured how strong these players are against people. The master beats me, the creator of this project, easily. I have not played the expert yet, and nobody else has tested either of them. <a href="../replay/?play">Try it yourself</a>.</li></ul>
 <p><a href="${REPOSITORY}/blob/main/docs/findings-1.md">The first report</a> covers the simple players and the seats, <a href="${REPOSITORY}/blob/main/docs/findings-2.md">the second</a> thinking ahead and bigger tables. Both have every table and test.</p></section>`);
 }

@@ -193,5 +193,5 @@ Yes, slightly. With two players `blocker` beat `builder` in 54% of their games. 
 - In the futures it imagines, a player assumes that everyone else judges positions as it does. Here that is nearly true, which may flatter it.
 - Results at a table depend on who else sits there. These tables hold only these players.
 - `master` met only `expert`, in 300 games.
-- **How strong these players are against people is unknown.**
+- **How strong these players are against people has not been measured.** `master` easily beats the creator of this project in casual games. `expert` has not been tried, and nobody else has played either of them.
 - The raw games are not in git. `npm run experiment -- experiments/ID.json` rebuilds them and compares the checksum.
