@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "tile-set",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "startTile",
+    "tiles"
+  ],
+  "properties": {
+    "format": {
+      "const": "tile-set/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "startTile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "count",
+          "edges",
+          "cities",
+          "roads",
+          "monastery",
+          "fields"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "edges": {
+            "type": "string",
+            "pattern": "^[crf]{4}$"
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sides",
+                "pennants"
+              ],
+              "properties": {
+                "sides": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "N",
+                      "E",
+                      "S",
+                      "W"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "pennants": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "roads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sides"
+              ],
+              "properties": {
+                "sides": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "N",
+                      "E",
+                      "S",
+                      "W"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 2,
+                  "uniqueItems": true
+                }
+              }
+            }
+          },
+          "monastery": {
+            "type": "boolean"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ports",
+                "cities"
+              ],
+              "properties": {
+                "ports": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "cities": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

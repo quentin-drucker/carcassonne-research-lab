@@ -1,0 +1,31 @@
+{
+  "format": "tile-set/1",
+  "id": "base-v1",
+  "startTile": "city-cap-road-straight",
+  "tiles": [
+    {"id": "monastery", "count": 4, "edges": "ffff", "cities": [], "roads": [], "monastery": true, "fields": [{"ports": [0, 1, 2, 3, 4, 5, 6, 7], "cities": []}]},
+    {"id": "monastery-road", "count": 2, "edges": "ffrf", "cities": [], "roads": [{"sides": ["S"]}], "monastery": true, "fields": [{"ports": [0, 1, 2, 3, 4, 5, 6, 7], "cities": []}]},
+    {"id": "city-cap", "count": 5, "edges": "cfff", "cities": [{"sides": ["N"], "pennants": 0}], "roads": [], "monastery": false, "fields": [{"ports": [2, 3, 4, 5, 6, 7], "cities": [0]}]},
+    {"id": "city-cap-road-straight", "count": 4, "edges": "crfr", "cities": [{"sides": ["N"], "pennants": 0}], "roads": [{"sides": ["E", "W"]}], "monastery": false, "fields": [{"ports": [2, 7], "cities": [0]}, {"ports": [3, 4, 5, 6], "cities": []}]},
+    {"id": "city-cap-road-curve-east", "count": 3, "edges": "crrf", "cities": [{"sides": ["N"], "pennants": 0}], "roads": [{"sides": ["E", "S"]}], "monastery": false, "fields": [{"ports": [2, 5, 6, 7], "cities": [0]}, {"ports": [3, 4], "cities": []}]},
+    {"id": "city-cap-road-curve-west", "count": 3, "edges": "cfrr", "cities": [{"sides": ["N"], "pennants": 0}], "roads": [{"sides": ["S", "W"]}], "monastery": false, "fields": [{"ports": [2, 3, 4, 7], "cities": [0]}, {"ports": [5, 6], "cities": []}]},
+    {"id": "city-cap-road-junction", "count": 3, "edges": "crrr", "cities": [{"sides": ["N"], "pennants": 0}], "roads": [{"sides": ["E"]}, {"sides": ["S"]}, {"sides": ["W"]}], "monastery": false, "fields": [{"ports": [2, 7], "cities": [0]}, {"ports": [3, 4], "cities": []}, {"ports": [5, 6], "cities": []}]},
+    {"id": "city-caps-opposite", "count": 3, "edges": "cfcf", "cities": [{"sides": ["N"], "pennants": 0}, {"sides": ["S"], "pennants": 0}], "roads": [], "monastery": false, "fields": [{"ports": [2, 3, 6, 7], "cities": [0, 1]}]},
+    {"id": "city-caps-adjacent", "count": 2, "edges": "ccff", "cities": [{"sides": ["N"], "pennants": 0}, {"sides": ["E"], "pennants": 0}], "roads": [], "monastery": false, "fields": [{"ports": [4, 5, 6, 7], "cities": [0, 1]}]},
+    {"id": "city-band", "count": 1, "edges": "fcfc", "cities": [{"sides": ["E", "W"], "pennants": 0}], "roads": [], "monastery": false, "fields": [{"ports": [0, 1], "cities": [0]}, {"ports": [4, 5], "cities": [0]}]},
+    {"id": "city-band-pennant", "count": 2, "edges": "fcfc", "cities": [{"sides": ["E", "W"], "pennants": 1}], "roads": [], "monastery": false, "fields": [{"ports": [0, 1], "cities": [0]}, {"ports": [4, 5], "cities": [0]}]},
+    {"id": "city-corner", "count": 3, "edges": "cffc", "cities": [{"sides": ["N", "W"], "pennants": 0}], "roads": [], "monastery": false, "fields": [{"ports": [2, 3, 4, 5], "cities": [0]}]},
+    {"id": "city-corner-pennant", "count": 2, "edges": "cffc", "cities": [{"sides": ["N", "W"], "pennants": 1}], "roads": [], "monastery": false, "fields": [{"ports": [2, 3, 4, 5], "cities": [0]}]},
+    {"id": "city-corner-road", "count": 3, "edges": "crrc", "cities": [{"sides": ["N", "W"], "pennants": 0}], "roads": [{"sides": ["E", "S"]}], "monastery": false, "fields": [{"ports": [2, 5], "cities": [0]}, {"ports": [3, 4], "cities": []}]},
+    {"id": "city-corner-road-pennant", "count": 2, "edges": "crrc", "cities": [{"sides": ["N", "W"], "pennants": 1}], "roads": [{"sides": ["E", "S"]}], "monastery": false, "fields": [{"ports": [2, 5], "cities": [0]}, {"ports": [3, 4], "cities": []}]},
+    {"id": "city-three", "count": 3, "edges": "ccfc", "cities": [{"sides": ["N", "E", "W"], "pennants": 0}], "roads": [], "monastery": false, "fields": [{"ports": [4, 5], "cities": [0]}]},
+    {"id": "city-three-pennant", "count": 1, "edges": "ccfc", "cities": [{"sides": ["N", "E", "W"], "pennants": 1}], "roads": [], "monastery": false, "fields": [{"ports": [4, 5], "cities": [0]}]},
+    {"id": "city-three-road", "count": 1, "edges": "ccrc", "cities": [{"sides": ["N", "E", "W"], "pennants": 0}], "roads": [{"sides": ["S"]}], "monastery": false, "fields": [{"ports": [4], "cities": [0]}, {"ports": [5], "cities": [0]}]},
+    {"id": "city-three-road-pennant", "count": 2, "edges": "ccrc", "cities": [{"sides": ["N", "E", "W"], "pennants": 1}], "roads": [{"sides": ["S"]}], "monastery": false, "fields": [{"ports": [4], "cities": [0]}, {"ports": [5], "cities": [0]}]},
+    {"id": "city-full-pennant", "count": 1, "edges": "cccc", "cities": [{"sides": ["N", "E", "S", "W"], "pennants": 1}], "roads": [], "monastery": false, "fields": []},
+    {"id": "road-straight", "count": 8, "edges": "rfrf", "cities": [], "roads": [{"sides": ["N", "S"]}], "monastery": false, "fields": [{"ports": [1, 2, 3, 4], "cities": []}, {"ports": [0, 5, 6, 7], "cities": []}]},
+    {"id": "road-curve", "count": 9, "edges": "ffrr", "cities": [], "roads": [{"sides": ["S", "W"]}], "monastery": false, "fields": [{"ports": [0, 1, 2, 3, 4, 7], "cities": []}, {"ports": [5, 6], "cities": []}]},
+    {"id": "road-junction", "count": 4, "edges": "frrr", "cities": [], "roads": [{"sides": ["E"]}, {"sides": ["S"]}, {"sides": ["W"]}], "monastery": false, "fields": [{"ports": [0, 1, 2, 7], "cities": []}, {"ports": [3, 4], "cities": []}, {"ports": [5, 6], "cities": []}]},
+    {"id": "road-crossing", "count": 1, "edges": "rrrr", "cities": [], "roads": [{"sides": ["N"]}, {"sides": ["E"]}, {"sides": ["S"]}, {"sides": ["W"]}], "monastery": false, "fields": [{"ports": [1, 2], "cities": []}, {"ports": [3, 4], "cities": []}, {"ports": [5, 6], "cities": []}, {"ports": [0, 7], "cities": []}]}
+  ]
+}

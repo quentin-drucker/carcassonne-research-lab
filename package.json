@@ -1,0 +1,25 @@
+{
+  "name": "carcassonne-research-lab",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Simulation research on what makes strategies effective in Carcassonne.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "gate": "node scripts/gate.ts",
+    "typecheck": "tsc",
+    "test": "node --test",
+    "boundaries": "node scripts/check-boundaries.ts",
+    "locks": "node scripts/locks.ts check",
+    "lock": "node scripts/locks.ts write",
+    "tile-sheet": "node scripts/tile-sheet.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "ajv": "^8.20.0",
+    "typescript": "^7.1.2"
+  }
+}

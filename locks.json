@@ -1,0 +1,9 @@
+{
+  "data/rulesets/base-v1.json": "9d76dc87e87e771c25f07ca5febf554548344c27ca0405041f731165c2c75367",
+  "data/tiles/base-v1.json": "9fdd91358daa4442887a2f677c70d977e2f46a1b43429e64b9f34fdaa88dd62b",
+  "schemas/game-record.schema.json": "94439b55ca3e4aeb7fcb0cc7e90e7d1b469d8e0c55efb38ce60be4f1d1f3cf96",
+  "schemas/ruleset.schema.json": "0bf0e469edf96c23013bfaf5e692b7a92e1dd67198ca0475a55958d5b7e4580e",
+  "schemas/run-manifest.schema.json": "be7116928aa42e217ada2090dc077ebc4ae97636712e134c83f23e2e424552e8",
+  "schemas/tile-set.schema.json": "6e7d87710d33369e17d590cb31e13d7e2252dbf0a7b5962568f7e7f7431ad1db",
+  "schemas/turn-state.schema.json": "12b6b89320c63376a11593bd1cdf3482276b770af4f420924063e97362ae7948"
+}

@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "turn-state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "turn",
+    "final",
+    "deckLeft",
+    "scores",
+    "supply",
+    "tiles",
+    "meeples",
+    "features"
+  ],
+  "properties": {
+    "format": {
+      "const": "turn-state/1"
+    },
+    "turn": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "final": {
+      "type": "boolean"
+    },
+    "deckLeft": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 5
+    },
+    "supply": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 5
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tile",
+          "x",
+          "y",
+          "rotation"
+        ],
+        "properties": {
+          "tile": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "y": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "rotation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "meeples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "player",
+          "x",
+          "y",
+          "segment"
+        ],
+        "properties": {
+          "player": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "x": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "y": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^(m|[crf][0-3])$"
+          }
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "segment",
+          "tiles",
+          "pennants",
+          "complete",
+          "completedCities",
+          "meeples"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "city",
+              "road",
+              "field",
+              "monastery"
+            ]
+          },
+          "x": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "y": {
+            "type": "integer",
+            "minimum": -71,
+            "maximum": 71
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^(m|[crf][0-3])$"
+          },
+          "tiles": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pennants": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "completedCities": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "meeples": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 5
+          }
+        }
+      }
+    }
+  }
+}
