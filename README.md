@@ -8,7 +8,7 @@ What makes a strategy effective in the tile-laying game Carcassonne? This projec
 
 ## Run the checks
 
-Needs Node.js 24 or later.
+Needs Node.js 24 or later and Python 3.12 or later.
 
 ```
 npm install

@@ -4,7 +4,7 @@
 
 ## Now
 
-- [ ] 1.6 Independent Python checker (Codex, in progress)
+- [ ] 1.6 Independent Python checker: written and tested on its own. Still to do: compare 10,000 engine games
 
 ## Next
 

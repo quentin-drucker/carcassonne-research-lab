@@ -1,21 +1,24 @@
 // Runs every check at once. All of them must pass before a merge.
 import { spawn } from "node:child_process";
 
+const NODE = process.execPath;
 const CHECKS: Record<string, string[]> = {
-  typecheck: ["node_modules/typescript/bin/tsc"],
-  tests: ["--test"],
-  boundaries: ["scripts/check-boundaries.ts"],
-  locks: ["scripts/locks.ts", "check"],
+  typecheck: [NODE, "node_modules/typescript/bin/tsc"],
+  tests: [NODE, "--test"],
+  boundaries: [NODE, "scripts/check-boundaries.ts"],
+  locks: [NODE, "scripts/locks.ts", "check"],
+  checker: ["python", "-m", "unittest", "discover", "-s", "oracle"],
 };
 
 const results = await Promise.all(
   Object.entries(CHECKS).map(
-    ([name, args]) =>
+    ([name, [command, ...args]]) =>
       new Promise<boolean>((resolve) => {
-        const child = spawn(process.execPath, args);
+        const child = spawn(command!, args);
         let output = "";
         child.stdout.on("data", (d) => (output += d));
         child.stderr.on("data", (d) => (output += d));
+        child.on("error", (error) => (output += error.message));
         child.on("close", (code) => {
           console.log(`${code === 0 ? "pass" : "FAIL"}  ${name}`);
           if (code !== 0) console.log(output);
