@@ -115,6 +115,7 @@ aside [hidden] + section { border: 0; padding-top: 0 }
 #yours .advice canvas { width: 48px; height: 48px }
 #yours details p { color: var(--muted-text); font-size: 16px; line-height: 1.35 }
 #yours details > label, #yours details > p { margin-top: 8px } #yours summary { cursor: pointer; min-height: 44px; align-content: center; color: var(--muted-text) }
+.real [data-key="play"] { position: sticky; bottom: 8px; z-index: 1 } /* Always in reach while the move is changed. */
 .problem { border-left: 3px solid var(--accent); padding-left: 12px }
 .wood svg { width: 22px; height: 22px; stroke: var(--text); stroke-width: 1; paint-order: stroke }
 #real-scores { display: grid; gap: 16px }
