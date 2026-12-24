@@ -4,20 +4,23 @@
 
 ## Now
 
-- [ ] 2.2 Style guide: waiting for approval
+- [ ] 2.4 Small model kit. Show a few sample models for approval first, and match the browser colors to the style guide
 
 ## Next
 
-- [ ] 2.3 Renderer test: baked against live shading, chosen by frame times and screenshots
+- [ ] 2.5 Diorama of nine connected tiles, then Gate 2
 
 ## Later
 
 - [ ] Phases 3 to 9
+- [ ] Test the 3D view on a phone (Phase 4)
 - [ ] With the agent framework (Phase 3): give each seat its own random stream, and pick uniformly without the 1 in 4 billion rounding bias
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-23: 2.3 Baked contact shading chosen over live: half the frame time on integrated graphics, and nearly the same picture
+- 2026-12-23: 2.2 Style guide approved. Fonts and Three.js added
 - 2026-12-23: 2.1 Look A, the painted model, chosen from three rendered directions
 - 2026-12-23: **Gate 1** passed. Codex reviewed the engine: six findings fixed, two carried to Phase 3. 10,000 games agree again, and the engine is locked
 - 2026-12-23: 1.7 Speed: 1.17 million random turns per second on one core. The gate enforces 100,000
