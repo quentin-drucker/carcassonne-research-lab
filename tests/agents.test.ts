@@ -6,6 +6,7 @@ import { Ajv } from "ajv";
 import { type Agent, legalMoves, pick } from "../src/agents/agent.ts";
 import { AGENTS, agentId } from "../src/agents/index.ts";
 import { random } from "../src/agents/random.ts";
+import { greedy } from "../src/agents/strategies.ts";
 import { cellOf } from "../src/engine/board.ts";
 import { NO_MEEPLE } from "../src/engine/game.ts";
 import { seededRandom } from "../src/engine/random.ts";
@@ -19,11 +20,20 @@ import { checkerReport } from "../scripts/random-games.ts";
 const seedsFor = (seed: number, players: number) => ({ tiles: seed, agents: Array.from({ length: players }, (_, seat) => 1000 * seed + seat) });
 const table = (agent: Agent, players: number) => Array<Agent>(players).fill(agent);
 
+/** The choices of an agent on every ninth turn of a game between others. Whole games of an agent that thinks ahead would take minutes, and canonical text has no room for its decimal settings. */
+function someMoves(agent: Agent, players: number): string {
+  const moves: unknown[] = [];
+  let turn = 0;
+  const asked: Agent = { ...greedy, choose: (p, rng) => { if (turn++ % 9 === players) moves.push(agent.choose(p, seededRandom(turn, "asked"))); return greedy.choose(p, rng); } };
+  playGame(table(asked, players), seedsFor(players, players));
+  return canonicalJson(moves);
+}
+
 test("every released agent still plays exactly as when it was released", () => {
   assert.equal(new Set(AGENTS.map(agentId)).size, AGENTS.length);
   for (const agent of AGENTS) {
     const hash = createHash("sha256");
-    for (const players of [2, 3, 4, 5]) hash.update(canonicalJson(playGame(table(agent, players), seedsFor(players, players))));
+    for (const players of [2, 3, 4, 5]) hash.update(agent.config && "gap" in agent.config ? someMoves(agent, players) : canonicalJson(playGame(table(agent, players), seedsFor(players, players))));
     const file = `fixtures/agents/${agentId(agent)}.sha256`, now = hash.digest("hex");
     assert.ok(existsSync(file), `${file} is missing. This version plays ${now}`);
     assert.equal(now, readFileSync(file, "utf8").trim(), `${agentId(agent)} plays differently. Give the change a new version`);

@@ -1,0 +1,33 @@
+{
+  "id": "experts-4",
+  "question": "Do the same players do well at a table of 4?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "expert",
+      "version": 1
+    },
+    {
+      "name": "loner",
+      "version": 1
+    },
+    {
+      "name": "spender",
+      "version": 1
+    },
+    {
+      "name": "instinct",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 4,
+  "tileSeeds": {
+    "first": 2220000,
+    "count": 200
+  }
+}

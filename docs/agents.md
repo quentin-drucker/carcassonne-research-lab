@@ -1,6 +1,6 @@
 # Agents
 
-All agents see the same things: the board, their tile, and how many tiles of each type are left. None of them looks further than the current turn.
+All agents see the same things: the board, their tile, and how many tiles of each type are left. The first six look no further than the current turn.
 
 | Agent | How it chooses |
 |---|---|
@@ -10,6 +10,13 @@ All agents see the same things: the board, their tile, and how many tiles of eac
 | `builder@1` | Greedy, plus the extra points its unfinished cities and monasteries would bring, times a rough chance of finishing them |
 | `blocker@1` | Greedy, minus the points of its strongest opponent |
 | `balanced@1` | All three additions, applied to both sides |
+
+| `instinct@1` | A fuller judgment with settings tuned by self-play, still for the current turn only |
+| `expert@1` | The same judgment, looking 6 turns ahead: its 8 best-looking moves, each tried in at least 4 possible futures |
+| `master@1` | The expert with 16 moves and at least 8 futures |
+| `loner@1` | The expert, but it ignores its opponents |
+| `spender@1` | The expert, but it gives a free meeple no value |
+| `realist@1` | The expert, but it counts only points already on the board, not what features may still bring |
 
 `saver`, `builder` and `blocker` each change **one** thing about `greedy`, so a difference in results has one cause. Equal moves are chosen between at random.
 
@@ -26,7 +33,30 @@ Measured with `node scripts/agent-behavior.ts` on 1,000 pilot decks. Each agent 
 
 Against `random@2`, every strategy won at least 99.9% of its games.
 
+## How the thinking players work
+
+**Judgment** (`judgment.ts`) puts a value in points on any position. Beyond the simple strategies it knows that a meeple comes back when its feature is finished, that the last free meeple is worth most, that fields gain from cities still to be finished, and that a free meeple is worth less the fewer turns a player has left.
+
+**Looking ahead** (`lookahead.ts`): the player deals the unseen tiles in a random order it makes up, plays the next 6 turns for everyone by judgment, and values the position it reaches. All its candidate moves meet the same futures. After each round it drops the worse half and doubles the futures for the rest. It never sees the real order of the tiles.
+
+**Tuning.** The settings came from a search by self-play on tuning decks: 48 variants per round, 300 decks each, 9 rounds, two players. A second search with four players found much the same values. All settings are in `thinkers.ts`.
+
+What the trials on pilot decks showed (win shares with 95% intervals; the real test follows [analysis plan 3](analysis-plan-3.md)):
+
+| Trial | Decks | Win share |
+|---|---|---|
+| Tuned judgment against `balanced@1` | 48 | 67.7% ± 8.6 |
+| Looking 1 turn ahead against not at all | 48 | 54.7% ± 9.3 |
+| 3 turns against not at all | 48 | 82.8% ± 7.9 |
+| 6 turns against not at all | 48 | 94.8% ± 4.4 |
+| 10 turns against 6 | 40 | 54.4% ± 9.8 |
+| 16 turns against 6 | 40 | 49.4% ± 10.6 |
+| 12 turns against 6, table of four (equal share 25%) | 48 | 29.0% ± 5.3 |
+| Twice the moves and futures against the expert | 80 | 69.4% ± 6.1 |
+
+**A meeple's worth follows the turns you have left.** In [three- to five-player games](analysis-plan-2.md), `balanced@1` fell from the best to one of the worst. With 5 players everyone has about 14 turns, so meeples rarely run out and saving them costs points. With worth tied to turns left, one setting does well at every table size tried.
+
 ## Limits
 
-- The weights (5 points per meeple, 1 for promises, 1 for the opponent) and the chance of finishing a feature were chosen by judgment. They are not tuned. "Saving meeples barely helps" is therefore a statement about this weight, not about saving meeples.
+- The weights of the first six (5 points per meeple, 1 for promises, 1 for the opponent) and the chance of finishing a feature were chosen by judgment. They are not tuned. "Saving meeples barely helps" is therefore a statement about this weight, not about saving meeples.
 - These are pilot results between two players. The tournament in step 3.5 is the first real result.

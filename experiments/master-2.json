@@ -1,0 +1,21 @@
+{
+  "id": "master-2",
+  "question": "Does more thinking make a stronger player?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "master",
+      "version": 1
+    },
+    {
+      "name": "expert",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2240000,
+    "count": 150
+  }
+}
