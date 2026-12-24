@@ -142,7 +142,6 @@ ${people(strategies)}</section>
 <p>Balanced beats every other player clearly. Blocking and building are each worth far more than saving meeples, at least with the settings I chose.</p>
 ${matrix(strategies, winShare)}
 <p class="note">${count(tournament.decks)} shuffled decks, ${count(tournament.games)} games. Both players start once with every deck, so luck with the tiles is shared. Every player here also won more than ${percent(Math.floor(1000 * Math.min(...strategies.map((a) => winShare(a, "random").low))) / 1000, 1)} of its games against random play.</p>
-<p><a href="../replay/?game=balanced-blocker">Watch balanced beat the blocker</a></p>
 ${pairings(tournament.pairs)}</section>
 <section><h2>The best simple strategy changes with the table</h2>
 <p>Balanced is the best with two or three players and among the worst with five. It saves meeples for later, and with five players there are only about 14 turns to use them. That is the likely reason, not a tested one.</p>

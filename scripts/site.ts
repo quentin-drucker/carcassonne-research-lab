@@ -3,6 +3,7 @@ import { cpSync, globSync, mkdirSync, readFileSync, rmSync, statSync, writeFileS
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { overview, resultsPage } from "../src/site/pages.ts";
+import { REPLAYS } from "../src/viewer/games.ts";
 
 /** The replay page for the site: the bundled script and styles instead of the development ones. */
 function replayPage(): string {
@@ -32,7 +33,7 @@ export async function buildSite(out: string): Promise<void> {
   if (script.split("./thinker.ts").length !== 2) throw new Error("main.js should name ./thinker.ts once");
   writeFileSync(main, script.replace("./thinker.ts", "./thinker.js"));
   cpSync("assets/models", `${out}/assets/models`, { recursive: true });
-  cpSync("data/replays", `${out}/data/replays`, { recursive: true });
+  for (const { name } of REPLAYS) cpSync(`data/replays/${name}.json`, `${out}/data/replays/${name}.json`);
   cpSync("docs/images/board.jpg", `${out}/board.jpg`);
 }
 
