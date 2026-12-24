@@ -10,3 +10,4 @@ results/raw/
 artifacts/*
 !artifacts/README.md
 !artifacts/.gitignore
+prototypes/2026-12-renderer-test/scene.json

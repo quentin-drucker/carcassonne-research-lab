@@ -74,8 +74,17 @@ Trade-offs: The most modeling work, and the most care needed to keep the board r
 
 ## D-008 — One color per player on every surface (2026-12-23)
 
-Status: proposed
+Status: accepted
 Context: Player colors must differ from each other and from the terrain, also for color-blind viewers, and work beside the dark interface. The magenta used in the first renders turned stone gray without green cones.
 Decision: Blue, gold, magenta, white and sky, each with its own emblem. They were found by searching about 2,000 colors. The gate checks the distances. Agents in charts use a separate set of four colors per surface.
 Alternatives: Separate light and dark versions (breaks a player's identity between board and charts). Black (invisible on the dark interface). Red and green (lost in roofs and grass).
 Trade-offs: On light pages, player marks need a dark outline.
+
+## D-009 — Contact shading is baked (2026-12-23)
+
+Status: accepted
+Context: Step 2.3 drew the same board with no contact shading, with baked shading, and with two live methods (SSAO and GTAO), in WebGPU and in WebGL 2.
+Decision: Bake it. One top-down shade picture darkens the ground around everything that stands on it and fades with height. Shadows from the sun are drawn only when the board changes. Keep `WebGPURenderer`, whose WebGL 2 fallback drew every mode.
+Evidence: 72 tiles on integrated Intel graphics at 2560 by 1600: baked 11.1 ms per frame, no shading 10.6, SSAO 23.5, GTAO 24.1. The limit for 60 frames per second is 16.7. The pictures are hard to tell apart. Details: `prototypes/2026-12-renderer-test/`.
+Alternatives: Live shading only on fast devices (two looks to maintain for little visible gain).
+Trade-offs: The shade picture must be redrawn around each new tile. Undersides, such as eaves, need shading in the models. Phones are not tested yet.

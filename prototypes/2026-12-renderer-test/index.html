@@ -1,0 +1,148 @@
+<!doctype html><meta charset="utf-8"><title>Renderer test</title>
+<style>body{margin:0;background:#292f2b;color:#f2ebdd;font:15px system-ui}pre{padding:8px;margin:0}canvas{display:block}</style><pre id="log">Loading</pre>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// ?shading=none|baked|ssao|gtao &backend=webgpu|webgl &tiles=9|72 &view=default|close|top &gpu=low-power|high-performance &sharpness=1 &measure=1
+import * as THREE from "three/webgpu";
+import { builtinAOContext, float, mix, mrt, normalView, pass, positionWorld, saturate, screenUV, texture, vec2, velocity } from "three/tsl";
+import { ssao } from "three/addons/tsl/display/SSAONode.js";
+import { ao } from "three/addons/tsl/display/GTAONode.js";
+import { traa } from "three/addons/tsl/display/TRAANode.js";
+
+const q = Object.fromEntries(new URLSearchParams(location.search));
+const { shading = "baked", backend = "webgpu", view = "default", gpu = "high-performance", measure } = q;
+const patches = q.tiles === "72" ? [4, 2] : [1, 1];
+const [WIDTH, HEIGHT] = [1600, 1000];
+const PATCH = 30;
+const report = (data) => fetch("/result", { method: "POST", body: JSON.stringify({ ...q, ...data }) });
+addEventListener("error", (e) => report({ error: e.message }));
+addEventListener("unhandledrejection", (e) => report({ error: String(e.reason?.stack ?? e.reason) }));
+
+const data = await (await fetch("scene.json")).json();
+const started = performance.now();
+const renderer = new THREE.WebGPURenderer({ antialias: shading !== "gtao", forceWebGL: backend === "webgl", powerPreference: gpu });
+renderer.setPixelRatio(Number(q.sharpness ?? 1));
+renderer.setSize(WIDTH, HEIGHT);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+await renderer.init();
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#ddd4c3");
+scene.add(new THREE.HemisphereLight("#cfe0ff", "#a08a6a", 1.5));
+
+const board = new THREE.Vector3(PATCH * patches[0], 0, PATCH * patches[1]);
+const sun = new THREE.DirectionalLight("#ffeed1", 3.1);
+const angle = (azimuth, elevation) => { const [a, e] = [azimuth, elevation].map(THREE.MathUtils.degToRad); return new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)); };
+sun.position.copy(angle(10, 44)).multiplyScalar(120);
+sun.castShadow = true;
+const reach = board.length() / 2 + 2;
+Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 260 });
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.normalBias = 0.03;
+sun.shadow.radius = 3;
+sun.shadow.autoUpdate = false; // The board only changes when a tile is placed.
+sun.shadow.needsUpdate = true;
+scene.add(sun);
+
+// Baked: one top-down picture of how closed-in the ground is, drawn once from the outlines of everything standing on it.
+// It fades with height, so it also darkens the feet of walls, houses and trees.
+function groundShade() {
+  const size = 1536, scale = size / PATCH;
+  const canvas = document.createElement("canvas"); canvas.width = canvas.height = size;
+  const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, size, size);
+  const boxes = data.meshes.map((m) => new THREE.Box3().setFromArray(m.position));
+  for (const [blur, alpha] of [[0.75, 0.42], [0.22, 0.42]]) {
+    c.filter = `blur(${blur * scale}px)`; c.fillStyle = `rgba(0,0,0,${alpha})`;
+    for (const [mesh, ...m] of data.instances) {
+      const b = boxes[mesh], height = b.max.y - b.min.y, width = b.max.x - b.min.x;
+      const foot = m[10] + b.min.y;
+      if (height < 0.3 || foot > 0.9 || width > 6) continue; // Slabs, grass tufts and anything well off the ground.
+      c.setTransform(m[0] * scale, m[2] * scale, m[6] * scale, m[8] * scale, (m[9] + PATCH / 2) * scale, (m[11] + PATCH / 2) * scale);
+      c.fillRect(b.min.x, b.min.z, width, b.max.z - b.min.z);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+let baked = null;
+if (shading === "baked") {
+  const offset = vec2(patches[0] % 2 ? 0.5 : 0, patches[1] % 2 ? 0.5 : 0);
+  baked = mix(texture(groundShade(), positionWorld.xz.div(PATCH).add(offset)).r, float(1), saturate(positionWorld.y.div(1.1)));
+}
+
+const colors = { ...data.palette, stoneb: data.palette.stone, churchb: data.palette.church, grassn: data.palette.grass, window: "#3a3630", p0: data.players[0], p1: data.players[1] };
+const materials = {};
+const material = (name) => (materials[name] ??= Object.assign(new THREE.MeshStandardNodeMaterial({ color: colors[name], roughness: 0.95 }), baked ? { aoNode: baked } : {}));
+const groups = data.meshes.map(() => []);
+data.instances.forEach((i) => groups[i[0]].push(i));
+let triangles = 0;
+const matrix = new THREE.Matrix4(), tint = new THREE.Color();
+groups.forEach((list, k) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(data.meshes[k].position, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(data.meshes[k].normal, 3));
+  const mesh = new THREE.InstancedMesh(g, material(data.meshes[k].material), list.length * patches[0] * patches[1]);
+  let n = 0;
+  for (let px = 0; px < patches[0]; px++) for (let pz = 0; pz < patches[1]; pz++) for (const [, ...m] of list) {
+    matrix.set(m[0], m[3], m[6], m[9] + (px - (patches[0] - 1) / 2) * PATCH, m[1], m[4], m[7], m[10], m[2], m[5], m[8], m[11] + (pz - (patches[1] - 1) / 2) * PATCH, 0, 0, 0, 1);
+    mesh.setMatrixAt(n, matrix);
+    mesh.setColorAt(n++, tint.setScalar(0.92 + 0.16 * ((n * 0.618) % 1)));
+  }
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.computeBoundingSphere();
+  triangles += (data.meshes[k].position.length / 9) * n;
+  scene.add(mesh);
+});
+const table = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: data.palette.table, roughness: 1 }));
+table.position.y = -0.76; table.receiveShadow = true; scene.add(table);
+
+const camera = view === "top" ? new THREE.OrthographicCamera() : new THREE.PerspectiveCamera(16, WIDTH / HEIGHT, 10, 600);
+if (view === "top") { const h = board.z / 2 + 2, w = (h * WIDTH) / HEIGHT; Object.assign(camera, { left: -w, right: w, top: h, bottom: -h, near: 1, far: 200 }); camera.position.set(0, 80, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0); }
+else if (view === "close") { const t = new THREE.Vector3(2, 0.4, -5); camera.position.copy(angle(-58, 27)).multiplyScalar(46).add(t); camera.lookAt(t); }
+else { camera.position.copy(angle(-52, 37)).multiplyScalar(patches[0] > 1 ? 330 : 128); camera.lookAt(0, 0, 0); }
+camera.updateProjectionMatrix();
+
+let draw = () => renderer.render(scene, camera);
+if (shading === "ssao" || shading === "gtao") {
+  const pipeline = new THREE.RenderPipeline(renderer);
+  const pre = pass(scene, camera); pre.transparent = false;
+  pre.setMRT(mrt(shading === "gtao" ? { output: normalView, velocity } : { output: normalView }));
+  const depth = pre.getTextureNode("depth");
+  const node = (shading === "gtao" ? ao : ssao)(depth, pre.getTextureNode(), camera);
+  node.radius.value = 0.9;
+  const main = pass(scene, camera, { samples: shading === "gtao" ? 0 : 4 });
+  main.contextNode = builtinAOContext(node.getTextureNode().sample(screenUV).r);
+  if (shading === "gtao") { node.useTemporalFiltering = true; node.resolutionScale = 0.5; node.thickness.value = 2; }
+  pipeline.outputNode = shading === "gtao" ? traa(main, depth, pre.getTextureNode("velocity"), camera) : main;
+  draw = () => pipeline.render();
+}
+
+const frame = () => new Promise(requestAnimationFrame);
+for (let i = 0; i < 40; i++) { await frame(); draw(); }
+const loaded = performance.now() - started;
+const middle = (list) => { const s = list.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? +s[s.length >> 1].toFixed(2) : null; };
+let result = {};
+if (measure) {
+  const timer = new THREE.GPUTimer(renderer), gpuTimes = [], cpuTimes = [], gaps = [];
+  let last = performance.now();
+  for (let i = 0; i < 90; i++) {
+    await frame();
+    const t = performance.now(); gaps.push(t - last); last = t;
+    timer.begin(); draw(); cpuTimes.push(performance.now() - t);
+    timer.end().then((r) => r && gpuTimes.push(r.delta));
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  result = { gpuMs: middle(gpuTimes), gpuSlowest: +Math.max(...gpuTimes.filter((t) => t < 1000)).toFixed(2), impossible: gpuTimes.filter((t) => t >= 1000).length, cpuMs: middle(cpuTimes), frameMs: middle(gaps), gpuSamples: gpuTimes.length };
+}
+const gl = renderer.backend.gl;
+const info = renderer.backend.device?.adapterInfo;
+const card = gl ? gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) : `${info?.vendor} ${info?.architecture} ${info?.description}`;
+await frame(); draw();
+const picture = measure ? undefined : renderer.domElement.toDataURL("image/png");
+document.querySelector("#log").textContent = JSON.stringify({ shading, backend: gl ? "webgl" : "webgpu", card, triangles, ...result });
+await report({ usedBackend: gl ? "webgl" : "webgpu", card, triangles, loadedMs: Math.round(loaded), ...result, picture });
+</script>
