@@ -3,7 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "description": "Simulation research on what makes strategies effective in Carcassonne.",
-  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"
