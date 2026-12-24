@@ -1,9 +1,10 @@
 // Builds the 3D board from placed tiles and meeples.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PLAYERS, TERRAIN, THEMES, VIEW } from "../design/tokens.ts";
-import { areaOf, groundPainter } from "./ground.ts";
-import { type Meeple, type Piece, type PlacedTile, TILE, layout } from "./layout.ts";
+import { PLAYERS, TERRAIN, VIEW } from "../design/tokens.ts";
+import { segments, tileType } from "../engine/tiles.ts";
+import { FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
+import { type Meeple, type PlacedTile, TILE, layout, segmentAt, standing } from "./layout.ts";
 
 /** Direction toward something seen at this azimuth and elevation, in degrees. */
 export function direction(azimuth: number, elevation: number): THREE.Vector3 {
@@ -14,7 +15,7 @@ export function direction(azimuth: number, elevation: number): THREE.Vector3 {
 export async function createRenderer(options: ConstructorParameters<typeof THREE.WebGPURenderer>[0]): Promise<THREE.WebGPURenderer> {
   const renderer = new THREE.WebGPURenderer({ antialias: true, ...options });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = VIEW.exposure;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   await renderer.init();
   return renderer;
 }
@@ -34,73 +35,148 @@ const slab = new THREE.BoxGeometry(TILE - 0.03, 0.75, TILE - 0.03).translate(0, 
 /** Half the height of a meeple. Lying ones are moved this far, so that their middle is on their spot. */
 const HALF_MEEPLE = 0.85;
 
-export interface BoardScene { scene: THREE.Scene; size: number; center: THREE.Vector3; triangles: number; layMeeples(flat: boolean): void; showScenery(on: boolean): void }
+export interface View { count: number; meeples: readonly Meeple[]; scenery: boolean; /** Seen from straight above, where a standing meeple is only a thin bar. */ flat: boolean }
 
-export async function buildBoard(tiles: readonly PlacedTile[], meeples: readonly Meeple[], seed: number): Promise<BoardScene> {
-  const pieces = layout(tiles, meeples, seed);
-  const models = await loadModels([...pieces.map((p) => p.model), "meeple"]);
-  const area = areaOf(tiles);
-  const center = new THREE.Vector3(area.x + area.width / 2, 0, area.z + area.depth / 2), size = Math.hypot(area.width, area.depth);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(THEMES.reading.page);
+export interface BoardScene {
+  scene: THREE.Scene;
+  /** Shows the first `count` tiles. The result depends only on the view, not on what was shown before. */
+  show(view: View): void;
+  /** Holds the newest tile this far above the board. At 0 it lands, and the shadows are drawn again. */
+  lift(height: number): void;
+  /** Frames one tile in a color, or none. */
+  frame(tile: number | null, color?: string): void;
+  highlight(parts: readonly { tile: number; segment: string }[], color?: string): void;
+  /** The tile and segment under a ray, or null. */
+  pick(ray: THREE.Raycaster): { tile: number; segment: string } | null;
+  triangles(): number;
+}
 
+/** Prepares a board on which all these tiles can appear, in this order. */
+export async function buildBoard(tiles: readonly PlacedTile[], seed: number, backdrop: string): Promise<BoardScene> {
+  const pieces = layout(tiles, seed), models = await loadModels([...pieces.map((p) => p.model), "meeple"]);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(backdrop);
   scene.add(new THREE.HemisphereLight(VIEW.sky.above, VIEW.sky.below, VIEW.sky.strength));
-  const sun = new THREE.DirectionalLight(VIEW.sun.color, VIEW.sun.strength), reach = size / 2 + 2;
-  sun.position.copy(direction(VIEW.sun.azimuth, VIEW.sun.elevation)).multiplyScalar(size + 20).add(center);
-  sun.target.position.copy(center); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 2 * size + 40 });
-  sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
-  sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; // The board only changes when a tile is placed.
+  const sun = new THREE.DirectionalLight(VIEW.sun.color, VIEW.sun.strength);
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+  sun.shadow.autoUpdate = false; // The board only changes when a tile is placed.
   scene.add(sun, sun.target);
-
-  // Every model shares one material. The paint is in the vertices.
-  const paint = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92 });
-  let triangles = 0;
-  const add = (parent: THREE.Object3D, name: string, list: readonly Piece[]) => {
-    const geometry = models.get(name)!, mesh = new THREE.InstancedMesh(geometry, paint, list.length);
-    const matrix = new THREE.Matrix4(), scale = new THREE.Matrix4();
-    list.forEach((p, i) => mesh.setMatrixAt(i, matrix.makeRotationY(p.turn).setPosition(p.x, 0, p.z).multiply(scale.makeScale(p.stretch, 1, 1))));
-    mesh.castShadow = name !== "tuft" && !name.startsWith("road"); mesh.receiveShadow = true;
-    mesh.computeBoundingSphere(); parent.add(mesh);
-    triangles += (geometry.getIndex()!.count / 3) * list.length;
-  };
-  const scenery = new THREE.Group(); scene.add(scenery);
-  for (const [name, list] of Map.groupBy(pieces, (p) => p.model)) {
-    const [loose, fixed] = [list.filter((p) => p.scenery), list.filter((p) => !p.scenery)];
-    if (loose.length) add(scenery, name, loose);
-    if (fixed.length) add(scene, name, fixed);
-  }
-  const standing: [THREE.Mesh, Meeple][] = [];
-  meeples.forEach((m) => {
-    const mesh = new THREE.Mesh(models.get("meeple")!, new THREE.MeshStandardNodeMaterial({ vertexColors: true, color: PLAYERS[m.player]!.color, roughness: 0.6 }));
-    const turn = THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7, slide = m.lying ? HALF_MEEPLE : 0;
-    mesh.position.set(m.x + slide * Math.sin(turn), m.lying ? 0.24 : 0.02, m.z + slide * Math.cos(turn));
-    // Standing meeples face the camera. Lying ones rest on their back with the head pointing away.
-    mesh.rotation.set(m.lying ? -Math.PI / 2 : 0, turn, 0, "YXZ");
-    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-    if (!m.lying) standing.push([mesh, m]);
-  });
-  // Seen from straight above, a standing meeple is only a thin bar.
-  const layMeeples = (flat: boolean) => { for (const [mesh, m] of standing) {
-    const slide = flat ? HALF_MEEPLE : 0, turn = mesh.rotation.y;
-    mesh.rotation.x = flat ? -Math.PI / 2 : 0; mesh.position.set(m.x + slide * Math.sin(turn), flat ? 1.8 : 0.02, m.z + slide * Math.cos(turn));
-  } sun.shadow.needsUpdate = true; };
-
-  // Pixels per unit of ground. A full board shares about the same memory as a small one.
-  const paintTile = groundPainter(models, tiles.length > 16 ? 64 : 128), side = new THREE.MeshStandardNodeMaterial({ color: TERRAIN.soil, roughness: 1 });
-  const tops = tiles.map((t) => {
-    const top = new THREE.MeshStandardNodeMaterial({ map: paintTile(t, pieces), roughness: 1 });
-    const mesh = new THREE.Mesh(slab, [side, side, top, side, side, side]);
-    mesh.position.set(t.x * TILE, 0, -t.y * TILE); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-    return top;
-  });
-  const dressed = tops.map((top) => top.map);
-  let bare: THREE.Texture[] | undefined; // The same ground without the shade of the scenery, painted when first needed.
-  const showScenery = (on: boolean) => {
-    scenery.visible = on; sun.shadow.needsUpdate = true;
-    const maps = on ? dressed : (bare ??= tiles.map((t) => paintTile(t, pieces.filter((p) => !p.scenery))));
-    tops.forEach((top, i) => (top.map = maps[i]!));
-  };
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: THEMES.reading.page, roughness: 1 }));
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: backdrop, roughness: 1 }));
   table.receiveShadow = true; scene.add(table);
-  return { scene, size, center, triangles, layMeeples, showScenery };
+
+  // One instanced mesh per model, with room for every piece of the finished board. They share one material: the paint is in the vertices.
+  const paint = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92 }), stretch = new THREE.Matrix4();
+  const places = new Map(pieces.map((p) => [p, new THREE.Matrix4().makeRotationY(p.turn).setPosition(p.x, 0, p.z).multiply(stretch.makeScale(p.stretch, 1, 1))]));
+  const kinds = [...Map.groupBy(pieces, (p) => p.model)].map(([name, list]) => {
+    const mesh = new THREE.InstancedMesh(models.get(name)!, paint, list.length);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    list.forEach((p, i) => mesh.setMatrixAt(i, places.get(p)!));
+    mesh.computeBoundingSphere(); // Of the finished board, so it stays right for every smaller one.
+    mesh.castShadow = name !== "tuft" && !name.startsWith("road"); mesh.receiveShadow = true; scene.add(mesh);
+    return { mesh, name, shown: list };
+  });
+
+  const paintTile = groundPainter(models, tiles.length > 16 ? 64 : 128), side = new THREE.MeshStandardNodeMaterial({ color: TERRAIN.soil, roughness: 1 });
+  const grounds = tiles.map((t) => {
+    const top = new THREE.MeshStandardNodeMaterial({ roughness: 1 }), mesh = new THREE.Mesh(slab, [side, side, top, side, side, side]);
+    mesh.position.set(t.x * TILE, 0, -t.y * TILE); mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
+    return { mesh, top, painted: "" };
+  });
+
+  const people = new THREE.Group(); scene.add(people);
+  const cloth = PLAYERS.map(({ color }) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6 }));
+  const toward = THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7; // Standing meeples face the camera. Lying ones rest on their back with the head pointing away.
+  let now: View = { count: 0, meeples: [], scenery: true, flat: false };
+
+  function show(view: View): void {
+    now = view;
+    const shown = standing(pieces, view.count, view.meeples).filter((p) => view.scenery || !p.scenery), groups = Map.groupBy(shown, (p) => p.model);
+    for (const kind of kinds) {
+      kind.shown = groups.get(kind.name) ?? [];
+      kind.shown.forEach((p, i) => kind.mesh.setMatrixAt(i, places.get(p)!));
+      kind.mesh.count = kind.shown.length; kind.mesh.visible = kind.shown.length > 0; kind.mesh.instanceMatrix.needsUpdate = true;
+    }
+    const shading = shown.filter((p) => !FLAT.has(p.model)), number = new Map(pieces.map((p, i) => [p, i]));
+    grounds.forEach((g, i) => {
+      g.mesh.visible = i < view.count; g.mesh.position.y = 0;
+      if (!g.mesh.visible) return;
+      const t = tiles[i]!, near = shading.filter((p) => Math.max(Math.abs(p.x - t.x * TILE), Math.abs(p.z + t.y * TILE)) < TILE / 2 + REACH);
+      const wanted = near.map((p) => number.get(p)).join();
+      if (g.top.map && g.painted === wanted) return; // Only tiles whose surroundings changed are painted again.
+      const texture = paintTile(t, near, (g.top.map as THREE.CanvasTexture | null) ?? undefined);
+      if (!g.top.map) { g.top.map = texture; g.top.needsUpdate = true; }
+      g.painted = wanted;
+    });
+    people.clear();
+    for (const m of view.meeples) {
+      const mesh = new THREE.Mesh(models.get("meeple")!, cloth[m.player]!), lies = m.lying || view.flat, slide = lies ? HALF_MEEPLE : 0;
+      mesh.position.set(m.x + slide * Math.sin(toward), m.lying ? 0.24 : view.flat ? 1.8 : 0.02, m.z + slide * Math.cos(toward));
+      mesh.rotation.set(lies ? -Math.PI / 2 : 0, toward, 0, "YXZ");
+      mesh.castShadow = mesh.receiveShadow = true; mesh.userData = m; people.add(mesh);
+    }
+    drawShadows();
+  }
+
+  function drawShadows(): void {
+    const area = areaOf(tiles.slice(0, now.count)), size = Math.hypot(area.width, area.depth), reach = size / 2 + 2;
+    sun.target.position.set(area.x + area.width / 2, 0, area.z + area.depth / 2);
+    sun.position.copy(direction(VIEW.sun.azimuth, VIEW.sun.elevation)).multiplyScalar(size + 20).add(sun.target.position);
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 2 * size + 40 }); sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.needsUpdate = true;
+  }
+
+  const moved = new THREE.Matrix4();
+  function lift(height: number): void {
+    const newest = now.count - 1, t = tiles[newest]!;
+    for (const { mesh, shown } of kinds) { // The newest tile's pieces are the last ones of every kind.
+      for (let i = shown.length - 1; i >= 0 && shown[i]!.tile === newest; i--) { moved.copy(places.get(shown[i]!)!).elements[13] = height; mesh.setMatrixAt(i, moved); }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    grounds[newest]!.mesh.position.y = height; edge.position.y = height;
+    for (const mesh of people.children) if (Math.round(mesh.userData.x / TILE) === t.x && Math.round(-mesh.userData.z / TILE) === t.y) mesh.position.y = height + (mesh.userData.lying ? 0.24 : now.flat ? 1.8 : 0.02);
+    sun.shadow.needsUpdate = false;
+    if (height === 0) drawShadows();
+  }
+
+  const edgePaint = new THREE.MeshBasicNodeMaterial(), edge = new THREE.Group(); edge.visible = false; scene.add(edge);
+  for (const [x, z, w, d] of [[0, -4.9, 10, 0.22], [0, 4.9, 10, 0.22], [-4.9, 0, 0.22, 10], [4.9, 0, 0.22, 10]] as const) edge.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d).translate(x, 0.07, z), edgePaint));
+  const frame = (tile: number | null, color?: string) => {
+    edge.visible = tile !== null;
+    if (tile !== null) { edge.position.set(tiles[tile]!.x * TILE, 0, -tiles[tile]!.y * TILE); edgePaint.color.set(color!); }
+  };
+
+  const glow = new THREE.Group(), sheet = new THREE.PlaneGeometry(TILE, TILE).rotateX(-Math.PI / 2); scene.add(glow);
+  const highlight = (parts: readonly { tile: number; segment: string }[], color?: string) => {
+    for (const mesh of glow.children as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicNodeMaterial>[]) { mesh.material.map!.dispose(); mesh.material.dispose(); }
+    glow.clear();
+    for (const { tile, segment } of parts) {
+      const t = tiles[tile]!, mesh = new THREE.Mesh(sheet, new THREE.MeshBasicNodeMaterial({ map: featureMask(t, segment, color!), transparent: true, opacity: 0.42, depthWrite: false }));
+      mesh.position.set(t.x * TILE, 0.13, -t.y * TILE); glow.add(mesh);
+    }
+  };
+
+  function pick(ray: THREE.Raycaster): { tile: number; segment: string } | null {
+    const on = (x: number, z: number, city = false) => {
+      const tile = tiles.findIndex((t, i) => i < now.count && Math.abs(x - t.x * TILE) <= TILE / 2 && Math.abs(z + t.y * TILE) <= TILE / 2);
+      if (tile < 0) return null;
+      const segment = segmentAt(tiles[tile]!, [x, z]);
+      if (!city || segment[0] === "c") return { tile, segment };
+      for (let r = 0.4; r < 2.5; r += 0.4) for (let a = 0; a < 6.28; a += 0.5) { // Walls stand on the border, and they belong to the city.
+        const p = [x + r * Math.cos(a), z + r * Math.sin(a)] as const, t = tiles[tile]!;
+        if (Math.max(Math.abs(p[0] - t.x * TILE), Math.abs(p[1] + t.y * TILE)) < TILE / 2 && segmentAt(t, p)[0] === "c") return { tile, segment: segmentAt(t, p) };
+      }
+      return { tile, segment };
+    };
+    const [hit] = ray.intersectObjects([...people.children, ...kinds.map((k) => k.mesh).filter((m) => m.visible), ...grounds.map((g) => g.mesh).filter((m) => m.visible)], false);
+    if (!hit) return null;
+    const kind = kinds.find((k) => k.mesh === hit.object);
+    if (kind && !FLAT.has(kind.name)) { const p = kind.shown[hit.instanceId!]!; return on(p.x, p.z, /^(wall|tower|gate)/.test(p.model)); }
+    if (hit.object.parent === people) {
+      const m = hit.object.userData as Meeple;
+      return m.segment === undefined ? on(m.x, m.z) : { tile: m.segment >> 3, segment: segments(tileType(tiles[m.segment >> 3]!.tile))[m.segment & 7]! };
+    }
+    return on(hit.point.x, hit.point.z);
+  }
+
+  const triangles = () => kinds.reduce((n, { mesh }) => n + (mesh.geometry.getIndex()!.count / 3) * mesh.count, 0);
+  return { scene, show, lift, frame, highlight, pick, triangles };
 }

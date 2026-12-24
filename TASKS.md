@@ -4,8 +4,7 @@
 
 ## Now
 
-- [ ] 4.3 Camera controls, tile and feature selection
-- [ ] 4.4 Replay: play, step, jump, speed
+- [ ] 4.3 and 4.4 Selection and replay controls: working. Quentin gives input on the look (light or dark backdrop) before polish
 
 ## Next
 

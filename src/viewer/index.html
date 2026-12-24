@@ -1,15 +1,35 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Diorama, Carcassonne Research Lab</title>
-<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-500.css">
-<style>
-  body { margin: 0; overflow: hidden; background: var(--page); color: var(--text); font: 500 18px "Alegreya Sans", sans-serif }
-  canvas { display: block }
-  nav { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap }
-  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--control); border-radius: 6px; padding: 8px 14px; cursor: pointer }
-  button:focus-visible { outline: 3px solid var(--accent) } button[aria-pressed="true"] { border-width: 2px; padding: 7px 13px }
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Carcassonne Research Lab</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya/latin-500.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-700.css">
+<link rel="stylesheet" href="replay.css">
 <script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.webgpu.js","three/webgpu":"../../node_modules/three/build/three.webgpu.js","three/tsl":"../../node_modules/three/build/three.tsl.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
-<nav hidden><button data-view="default">Default view</button><button data-view="close">Close-up</button><button data-view="top">From above</button><button id="scenery" aria-pressed="true">Scenery</button></nav>
+<header><h1 id="title">Replay</h1></header>
+<main>
+  <section id="view" aria-label="Board">
+    <div class="tools" role="toolbar" aria-label="View">
+      <button id="scenery" aria-pressed="true">Scenery</button>
+      <button id="above" class="square" aria-pressed="false" aria-label="View from above" title="View from above"></button>
+      <button id="fit" class="square" aria-label="Show the whole board" title="Show the whole board"></button>
+      <button id="out" class="square" aria-label="Zoom out" title="Zoom out">&minus;</button>
+      <button id="in" class="square" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
+  </section>
+  <section id="replay" aria-label="Replay controls">
+    <button id="back" class="square" aria-label="Previous turn" title="Previous turn"></button>
+    <button id="play" class="square main" aria-label="Play"></button>
+    <button id="forward" class="square" aria-label="Next turn" title="Next turn"></button>
+    <input id="line" type="range" min="0" value="0" aria-label="Turn">
+    <output id="turn" for="line"></output>
+    <label>Speed <select id="speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option><option value="5">Very fast</option></select></label>
+  </section>
+  <aside>
+    <section><h2>Score</h2><ol id="scores"></ol></section>
+    <section><h2>This turn</h2><div id="move" aria-live="polite"></div></section>
+    <section><h2>Selected</h2><div id="feature" aria-live="polite"></div></section>
+  </aside>
+</main>
 <script type="module" src="main.ts"></script>
 </html>

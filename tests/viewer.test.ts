@@ -8,14 +8,14 @@ import { type Rotation, type Side, TILES, rotateEdges, segments } from "../src/e
 import { playGame } from "../src/experiments/play.ts";
 import { stateHash } from "../src/formats/canonical.ts";
 import { type GameRecord, recordProblems } from "../src/formats/record.ts";
-import { turnState } from "../src/formats/state.ts";
+import { featureStates, turnState } from "../src/formats/state.ts";
 import { DIORAMA } from "../src/viewer/diorama.ts";
-import { type Piece, cityShape, inRings, layout, meepleSpot, roadLine, toBoard, toLine } from "../src/viewer/layout.ts";
-import { positionAt } from "../src/viewer/replay.ts";
+import { type Piece, cityShape, inRings, layout, meepleSpot, roadLine, segmentAt, standing, toBoard, toLine } from "../src/viewer/layout.ts";
+import { featureOf, gameAt, lastStep, meeplesOf, placedTiles } from "../src/viewer/replay.ts";
 import { SIZE, fieldsFromDrawing, rasterize } from "../scripts/tile-geometry.ts";
 
 const SEEDS = [1, 2, 3, 4, 5];
-const one = (tile: string, rotation: Rotation = 0, seed = 1) => layout([{ tile, x: 0, y: 0, rotation }], [], seed);
+const one = (tile: string, rotation: Rotation = 0, seed = 1) => layout([{ tile, x: 0, y: 0, rotation }], seed);
 /** The kind of ground at a spot on an unturned tile, from the separate drawing code that the engine was checked against. */
 const groundOf = (cells: ReturnType<typeof rasterize>, x: number, z: number) => cells[Math.min(SIZE - 1, Math.floor((z + 5) * 10)) * SIZE + Math.min(SIZE - 1, Math.floor((x + 5) * 10))]!;
 const near = (p: { x: number; z: number }, x: number, z: number) => Math.hypot(p.x - x, p.z - z);
@@ -94,8 +94,9 @@ test("keeps, crossings and monasteries match the tile", () => {
 test("the diorama is a legal board, always looks the same, and meeples only clear scenery away", () => {
   const land = new Landscape();
   for (const t of DIORAMA.tiles) land.place(TILES.findIndex((q) => q.id === t.tile), cellOf(t.x, t.y), t.rotation);
-  const bare = layout(DIORAMA.tiles, [], 7), dressed = layout(DIORAMA.tiles, DIORAMA.meeples, 7);
-  assert.deepEqual(layout(DIORAMA.tiles, [], 7), bare);
+  const bare = layout(DIORAMA.tiles, 7), dressed = standing(bare, 9, DIORAMA.meeples);
+  assert.deepEqual(layout(DIORAMA.tiles, 7), bare);
+  assert.deepEqual(standing(bare, 9, []), bare);
   const kept = new Set(dressed.map((p) => JSON.stringify(p)));
   for (const p of bare) if (!p.scenery) assert.ok(kept.has(JSON.stringify(p)));
   assert.ok(dressed.length < bare.length);
@@ -146,18 +147,58 @@ test("published replays are real games: the engine reaches every recorded state"
   for (const record of GAMES) {
     assert.deepEqual(recordProblems(record), []);
     assert.deepEqual(playGame(record.agents.map((a) => AGENTS.find((b) => b.name === a.name && b.version === a.version)!), record.seeds), record);
+    const tiles = placedTiles(record);
     record.turns.forEach((turn, i) => {
-      const { game, tiles, meeples } = positionAt(record, i + 1);
+      const game = gameAt(record, i + 1), meeples = meeplesOf(game, tiles);
       const used = record.turns.slice(0, i + 1).reduce((n, t) => n + t.discarded.length + 1, 0);
       assert.equal(stateHash(turnState(game, record.deck.length - used)), turn.stateHash, `turn ${i + 1}`);
-      assert.equal(tiles.length, i + 2);
       assert.equal(meeples.length, game.supply.reduce((n, left) => n + 7 - left, 0));
       game.supply.forEach((left, player) => assert.equal(meeples.filter((m) => m.player === player).length, 7 - left));
     });
+    const end = gameAt(record, lastStep(record));
+    assert.equal(stateHash(turnState(end, 0)), record.finalHash);
+    assert.deepEqual(end.scores, record.finalScores);
+    assert.deepEqual(meeplesOf(end, tiles), []);
   }
 });
 
-test("a growing board never changes what already stands, apart from scenery around meeples", () => {
-  const record = GAMES[0]!, full = new Set(layout(positionAt(record).tiles, [], 7).map((p) => JSON.stringify(p)));
-  for (const turn of [0, 1, 20, 50]) for (const p of layout(positionAt(record, turn).tiles, [], 7)) assert.ok(full.has(JSON.stringify(p)), `${p.model} after turn ${turn}`);
+test("a growing board never changes what already stands", () => {
+  const tiles = placedTiles(GAMES[0]!), all = layout(tiles, 7);
+  for (const count of [1, 2, 21, 51]) assert.deepEqual(standing(all, count, []), layout(tiles.slice(0, count), 7));
+});
+
+test("clicking a spot finds the feature drawn there, on every tile in every rotation", () => {
+  for (const tile of TILES) {
+    const cells = rasterize(tile), ports = fieldsFromDrawing(tile, cells).map((f) => String(f.ports));
+    for (let x = -4.25; x < 5; x += 0.5) for (let z = -4.25; z < 5; z += 0.5) {
+      const around = [-0.7, 0, 0.7].flatMap((dx) => [-0.7, 0, 0.7].map((dz) => groundOf(cells, x + dx, z + dz)));
+      const { kind, index } = around[4]!;
+      if (tile.monastery && kind === "field" && Math.hypot(x, z) < 2.4) continue; // The 3D monastery has a yard, which the drawing lacks.
+      if (around.some((g) => g.kind !== kind || g.index !== index)) continue; // Too close to a border to be clear.
+      const expected = kind === "building" ? (tile.monastery ? /^m$/ : /^r/) : new RegExp(`^${kind[0]}${kind === "field" ? tile.fields.findIndex((f) => String(f.ports) === ports[index]) : index}$`);
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const placed = { tile: tile.id, x: 3, y: -2, rotation };
+        assert.match(segmentAt(placed, toBoard(placed, [x, z])), expected, `${tile.id} turned ${rotation} at ${x},${z}`);
+      }
+    }
+    for (const segment of segments(tile)) if (segment !== "m") {
+      const placed = { tile: tile.id, x: 1, y: 1, rotation: 1 as const }, spot = meepleSpot(placed, segment, 0);
+      assert.equal(segmentAt(placed, [spot.x, spot.z]), segment, tile.id);
+    }
+  }
+});
+
+test("a selected feature is the one the independent state lists", () => {
+  const record = GAMES[0]!;
+  for (const step of [5, 30, 71]) {
+    const game = gameAt(record, step), states = featureStates(game.land, 2);
+    let parts = 0;
+    for (const state of states) {
+      const tile = placedTiles(record).findIndex((t) => t.x === state.x && t.y === state.y), found = featureOf(game, tile, state.segment);
+      for (const key of ["kind", "tiles", "pennants", "complete", "completedCities", "meeples"] as const) assert.deepEqual(found[key], state[key]);
+      assert.equal(new Set(found.parts.map((p) => p.tile)).size, state.kind === "monastery" ? 1 : state.tiles);
+      parts += found.parts.length;
+    }
+    assert.equal(parts, placedTiles(record).slice(0, step + 1).reduce((n, t) => n + segments(TILES.find((q) => q.id === t.tile)!).length, 0));
+  }
 });
