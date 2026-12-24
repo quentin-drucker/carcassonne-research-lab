@@ -8,6 +8,8 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `data/rulesets/base-v1.json` | Scoring values and rule options |
 | `schemas/` | JSON schemas for every stored format |
 | `src/engine/tiles.ts` | Typed access to the tile catalog, rotation and segment names |
+| `src/engine/board.ts` | Tiles on a fixed grid, open cells, legal placements and exact undo |
+| `src/engine/random.ts` | Seeded random streams that do not affect each other |
 | `src/formats/` | Record consistency checks and the standard state hash |
 | `scripts/gate.ts` | Runs all checks in parallel |
 | `scripts/check-boundaries.ts` | Module import rules, and raw colors kept out of everything except `src/design` |
