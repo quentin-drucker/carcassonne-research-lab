@@ -1,0 +1,21 @@
+{
+  "id": "seats-pilot",
+  "question": "Pilot: how much does the seat advantage vary between decks?",
+  "purpose": "pilot",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 10000,
+    "count": 1000
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "tournament-pilot",
+  "question": "Pilot: how much do results vary between decks?",
+  "purpose": "pilot",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "random",
+      "version": 2
+    },
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "saver",
+      "version": 1
+    },
+    {
+      "name": "builder",
+      "version": 1
+    },
+    {
+      "name": "blocker",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 10000,
+    "count": 300
+  }
+}

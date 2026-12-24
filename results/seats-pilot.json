@@ -1,0 +1,31 @@
+{
+  "format": "run-manifest/1",
+  "id": "seats-pilot",
+  "status": "final",
+  "question": "Pilot: how much does the seat advantage vary between decks?",
+  "purpose": "pilot",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 10000,
+    "count": 1000
+  },
+  "codeCommit": "112d2e5d68175b3ec3a4162d5d7286e94828fb1c",
+  "startedAt": "2026-12-24T04:08:40.088Z",
+  "files": [
+    {
+      "path": "raw/seats-pilot.jsonl",
+      "sha256": "6ca205bd00b2db2bb47e43452adbf06ce2f5bbeaa1ab37a75435100a203bdea8"
+    }
+  ]
+}

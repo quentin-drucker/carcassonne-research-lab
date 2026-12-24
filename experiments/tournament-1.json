@@ -1,0 +1,37 @@
+{
+  "id": "tournament-1",
+  "question": "Which strategies beat which, with two players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "random",
+      "version": 2
+    },
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "saver",
+      "version": 1
+    },
+    {
+      "name": "builder",
+      "version": 1
+    },
+    {
+      "name": "blocker",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2000000,
+    "count": 5000
+  }
+}
