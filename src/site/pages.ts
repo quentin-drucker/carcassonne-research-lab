@@ -54,7 +54,7 @@ function page(root: string, current: string, heading: string, description: strin
 <link rel="stylesheet" href="${root}site.css"><style>:root{${cssVariables(THEMES.reading)}}</style>
 <header><a class="home" href="${root}">Carcassonne Research Lab</a><nav aria-label="Site">${link("", "Overview")}${link("replay/", "Replay")}${link("replay/?play", "Play")}${link("follow/", "Real game")}${link("results/", "Results")}</nav></header>
 <main>${body}</main>
-<footer><p>An independent, unofficial research project by Quentin Drucker. It is not affiliated with or endorsed by the game's designer or publishers. All artwork here is original.</p><p><a href="${REPOSITORY}">Code, data and methods on GitHub</a></p></footer>
+<footer><p>An independent, unofficial research project by Quentin Drucker. It is not affiliated with or endorsed by the game's designer or publishers. All artwork here is original, except for the photo of a real game in the trailer.</p><p><a href="${REPOSITORY}">Code, data and methods on GitHub</a></p></footer>
 </html>
 `;
 }
@@ -65,6 +65,7 @@ export function overview(): string {
 <div class="opening"><h1>What makes a strategy win at Carcassonne?</h1>
 <p>I let computer players meet in ${count(games)} simulated games. Some follow one simple idea, others think six turns ahead, so the results show what each skill is worth.</p></div>
 <a class="board" href="replay/?game=experts-4"><img src="board.jpg" width="1600" height="940" alt="A finished game as a miniature landscape on an oak table: walled cities, roads, fields and the meeples of four players"><span>Watch these four players</span></a>
+<section><h2>See it in 38 seconds</h2><video class="trailer" src="trailer.mp4" poster="trailer-poster.jpg" width="1920" height="1080" controls playsinline preload="none" aria-label="Trailer: the 3D board, a replay, a game against the computer, a real board read from a photo, and the results. Music, no speech."></video></section>
 <section class="findings"><h2>Findings</h2>
 <article><h3>Thinking ahead is worth the most</h3><p>The expert imagines possible futures before it moves. It won ${percent(duel("expert", "instinct").share)} of its games against a player that judges positions the same way but does not look ahead.</p></article>
 <article><h3>With two players, combining ideas beats any single one</h3><p>Among the simple players, one that collects points, invests, saves meeples and blocks at the same time won ${percent(Math.min(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} to ${percent(Math.max(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} of its games against each player that has only one or none of the last three.</p></article>

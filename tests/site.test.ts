@@ -43,9 +43,12 @@ test("the built site is complete, small enough and has no broken links", async (
   try {
     await buildSite(out);
     const files = globSync("**/*", { cwd: out }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(join(out, f)).isFile());
-    // Gate 4 limits the first load. The trailer is not part of it: only the README links to it, and no page may load it.
+    // Gate 4 limits the first load. The trailer is not part of it, because a page may only load it when someone presses play.
     assert.ok(files.filter((f) => f !== "trailer.mp4").reduce((n, f) => n + statSync(join(out, f)).size, 0) < 10e6, "over 10 MB");
-    for (const f of files.filter((f) => /\.(html|js|css)$/.test(f))) assert.ok(!readFileSync(join(out, f), "utf8").includes("trailer.mp4"), `${f} uses the trailer`);
+    for (const f of files.filter((f) => /\.(html|js|css)$/.test(f))) {
+      const rest = readFileSync(join(out, f), "utf8").replace(/<video [^>]*preload="none"[^>]*>/g, (tag) => (tag.includes("autoplay") ? tag : ""));
+      assert.ok(!rest.includes("trailer.mp4"), `${f} loads the trailer by itself`);
+    }
     const pages = files.filter((f) => f.endsWith(".html"));
     assert.deepEqual(pages.sort(), ["follow/index.html", "index.html", "replay/index.html", "results/index.html"]);
     for (const page of pages) {

@@ -8,6 +8,8 @@ What makes a strategy effective in the tile-laying game Carcassonne? This projec
 
 **Findings so far, from about 569,000 simulated games:** thinking six turns ahead is worth more than any single strategic idea, holding the opponent back wins games without adding points, and the best simple strategy depends on the number of players. Read the reports on [simple strategies](docs/findings-1.md) and on [thinking ahead and bigger tables](docs/findings-2.md).
 
+**Status:** complete as it stands, with some questions left open: how much of a game is luck and how much is skill, when fields pay off, and where games turn. The [tasks](TASKS.md) and the [master plan](docs/MASTER_PLAN.md) list what could come next.
+
 ## What you can do
 
 | | |

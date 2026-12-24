@@ -38,7 +38,8 @@ export async function buildSite(out: string): Promise<void> {
   cpSync("assets/models", `${out}/assets/models`, { recursive: true });
   for (const { name } of REPLAYS) cpSync(`data/replays/${name}.json`, `${out}/data/replays/${name}.json`);
   cpSync("docs/images/board.jpg", `${out}/board.jpg`);
-  cpSync("docs/trailer.mp4", `${out}/trailer.mp4`); // The README links to it.
+  cpSync("docs/images/trailer-poster.jpg", `${out}/trailer-poster.jpg`);
+  cpSync("docs/trailer.mp4", `${out}/trailer.mp4`); // The README links to it too.
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
