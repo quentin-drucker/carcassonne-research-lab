@@ -64,7 +64,7 @@ export function overview(): string {
   return page("", "Overview", "Carcassonne Research Lab", "What makes a strategy win at Carcassonne? Answers from simulated games, on a 3D miniature board.", `
 <div class="opening"><h1>What makes a strategy win at Carcassonne?</h1>
 <p>I let computer players meet in ${count(games)} simulated games. Some follow one simple idea, others think six turns ahead, so the results show what each skill is worth.</p></div>
-<a class="board" href="replay/?game=balanced-blocker"><img src="board.jpg" width="1600" height="940" alt="A finished game as a miniature landscape on an oak table: walled cities, roads, fields and the meeples of two players"><span>Watch this game</span></a>
+<a class="board" href="replay/?game=experts-4"><img src="board.jpg" width="1600" height="940" alt="A finished game as a miniature landscape on an oak table: walled cities, roads, fields and the meeples of four players"><span>Watch these four players</span></a>
 <section class="findings"><h2>Findings</h2>
 <article><h3>Thinking ahead is worth the most</h3><p>The expert imagines possible futures before it moves. It won ${percent(duel("expert", "instinct").share)} of its games against a player that judges positions the same way but does not look ahead.</p></article>
 <article><h3>With two players, combining ideas beats any single one</h3><p>Among the simple players, one that collects points, invests, saves meeples and blocks at the same time won ${percent(Math.min(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} to ${percent(Math.max(...strategies.slice(1).map((b) => winShare("balanced", b).share)))} of its games against each player that has only one or none of the last three.</p></article>
