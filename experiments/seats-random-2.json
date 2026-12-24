@@ -1,0 +1,21 @@
+{
+  "id": "seats-random-2",
+  "question": "R1: how large is the seat advantage between two random players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "random",
+      "version": 2
+    },
+    {
+      "name": "random",
+      "version": 2
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  }
+}

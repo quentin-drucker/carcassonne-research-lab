@@ -4,7 +4,6 @@
 
 ## Now
 
-- [ ] 3.4 Statistics: paired comparisons, intervals, ratings
 - [ ] 3.5 First results: seat advantage and a round-robin tournament, then Gate 3
 
 ## Next
@@ -19,6 +18,7 @@
 
 ## Done
 
+- 2026-12-23: 3.4 Statistics with one deck as one sample. On made-up data with known answers, 95% intervals contain the truth about 95% of the time. Counting games as samples would give 66%
 - 2026-12-23: 3.3 Greedy, saver, builder, blocker and balanced. Each beats random, and 1,000 matched decks confirm that each behaves as named ([agents](docs/agents.md))
 - 2026-12-23: 3.2 Parallel runner. A run that was killed and continued gives exactly the same file as one that was not. About 8,300 random games per second on 16 cores
 - 2026-12-23: 3.1 Agent interface and random agent. Every seat has its own random stream, picks are exactly even, and each released version is locked to how it plays

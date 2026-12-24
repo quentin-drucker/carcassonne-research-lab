@@ -1,0 +1,47 @@
+{
+  "format": "run-manifest/1",
+  "id": "tournament-pilot",
+  "status": "final",
+  "question": "Pilot: how much do results vary between decks?",
+  "purpose": "pilot",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "random",
+      "version": 2
+    },
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "saver",
+      "version": 1
+    },
+    {
+      "name": "builder",
+      "version": 1
+    },
+    {
+      "name": "blocker",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 10000,
+    "count": 300
+  },
+  "codeCommit": "112d2e5d68175b3ec3a4162d5d7286e94828fb1c",
+  "startedAt": "2026-12-24T04:08:29.398Z",
+  "files": [
+    {
+      "path": "raw/tournament-pilot.jsonl",
+      "sha256": "13f34dd97f80addd3348414b3fc078f8c90734ef33d5a6b287be50a62daffcfd"
+    }
+  ]
+}

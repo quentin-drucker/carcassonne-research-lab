@@ -18,6 +18,7 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/experiments/play.ts` | Plays one game between agents from its seeds, with or without a full record |
 | `src/experiments/schedule.ts` | Which games an experiment consists of: every group of agents on every deck, once per seat rotation |
 | `src/experiments/run.ts`, `worker.ts` | Plays them on all cores. Continues interrupted runs and never changes finished ones |
+| `analysis/stats.py` | Python statistics, standard library only: intervals, corrected tests and ratings, with one deck as one sample |
 | `experiments/` | One settings file per experiment. `npm run experiment -- experiments/ID.json` runs or continues it |
 | `results/` | One manifest per run, with the checksum of its games. The games are in `results/raw/`, outside git, and can be rebuilt from the manifest |
 | `fixtures/agents/` | One locked checksum per released agent version. If it plays differently, the gate fails |

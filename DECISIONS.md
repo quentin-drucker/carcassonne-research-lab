@@ -114,3 +114,12 @@ Decision: One evaluation with three weights (promise, meeple, rival). Greedy has
 Evidence: On 1,000 matched decks each agent shows its named behavior clearly (docs/agents.md).
 Alternatives: Five separately designed agents (a difference would have many possible causes). Tuning now (the sweeps of Phase 8 answer that with proper samples).
 Trade-offs: The agents share blind spots, such as fields valued only by cities already completed.
+
+## D-013 — One deck is one sample (2026-12-23)
+
+Status: accepted
+Context: Every pairing plays each deck from every seat. Games on one deck share their luck.
+Decision: All statistics first average the games of a deck, then compare decks. Ratings use a "sandwich" estimate with the same rule. The code uses only Python's standard library.
+Evidence: On made-up data with four fully dependent games per deck, 95% intervals per deck contained the truth 94.7% of the time, and intervals per game 66%.
+Alternatives: Resampling decks many times (slower, same answer at these sizes). Statistics packages (a new dependency for about 150 lines).
+Trade-offs: At least 30 decks are needed for an interval.

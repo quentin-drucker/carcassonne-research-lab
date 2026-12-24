@@ -1,0 +1,33 @@
+{
+  "id": "seats-balanced-5",
+  "question": "R1: how large is the seat advantage among 5 balanced players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 5,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  }
+}
