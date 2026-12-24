@@ -1,0 +1,35 @@
+{
+  "format": "run-manifest/1",
+  "id": "seats-balanced-3",
+  "status": "final",
+  "question": "R1: how large is the seat advantage among 3 balanced players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 3,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  },
+  "codeCommit": "362e1a2cc335be40a2c26617f7ba32d77f483975",
+  "startedAt": "2026-12-24T04:11:57.936Z",
+  "files": [
+    {
+      "path": "raw/seats-balanced-3.jsonl",
+      "sha256": "c643e6b96044ffba213c20d7b518e0b3cc80a4c42f1f02c7aca64d80766469d7"
+    }
+  ]
+}

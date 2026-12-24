@@ -1,0 +1,31 @@
+{
+  "format": "run-manifest/1",
+  "id": "seats-random-2",
+  "status": "final",
+  "question": "R1: how large is the seat advantage between two random players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "random",
+      "version": 2
+    },
+    {
+      "name": "random",
+      "version": 2
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  },
+  "codeCommit": "362e1a2cc335be40a2c26617f7ba32d77f483975",
+  "startedAt": "2026-12-24T04:11:07.972Z",
+  "files": [
+    {
+      "path": "raw/seats-random-2.jsonl",
+      "sha256": "aaf94763c36354591334f5ffb9c21df9bfb8085310a5850fadeffbbca8e7bd34"
+    }
+  ]
+}

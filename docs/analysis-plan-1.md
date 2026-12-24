@@ -41,4 +41,5 @@ A result counts as found if its corrected p-value is below 0.05. The size of an 
 
 ## Changes after the results
 
-None.
+- Added, and marked as exploratory: the comparison of seats by their number of turns.
+- Intervals are rounded outward in the tables, so that 99.98% is not shown as 100%.

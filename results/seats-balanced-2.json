@@ -1,0 +1,31 @@
+{
+  "format": "run-manifest/1",
+  "id": "seats-balanced-2",
+  "status": "final",
+  "question": "R1: how large is the seat advantage between two balanced players?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "balanced",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 2,
+  "tileSeeds": {
+    "first": 2010000,
+    "count": 10000
+  },
+  "codeCommit": "362e1a2cc335be40a2c26617f7ba32d77f483975",
+  "startedAt": "2026-12-24T04:11:31.549Z",
+  "files": [
+    {
+      "path": "raw/seats-balanced-2.jsonl",
+      "sha256": "690ee43f612cf99078733d05964cc0cf79f067c2b74570c3e42bea9c797475e3"
+    }
+  ]
+}
