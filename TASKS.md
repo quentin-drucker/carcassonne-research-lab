@@ -14,6 +14,7 @@
 
 ## Done
 
+- 2026-12-24: Trailer of 38 seconds in the README, made from the real pages and boards by the scripts in `assets/trailer/`
 - 2026-12-24: Every page, chart, replay and picture uses the colors of the real meeples: red, blue, yellow, black and green (D-016). Looked at in the browser on every page
 - 2026-12-24: "Real game" page: copy a game from the table with a tile picker or a photo, correct anything, and see who is ahead. On two photos not used for tuning, 35 of 38 tiles and 19 of 20 meeples were right ([photo reading](docs/photo-reading.md)). Checked at an emulated 375 x 812
 - 2026-12-24: Any position on the table can be judged by playing out possible futures. Win chances passed the test fixed in advance: [evaluation](docs/evaluation.md)

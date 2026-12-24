@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><title>Trailer stage</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya/latin-500.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-700.css">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000 }
+#stage { position: absolute; inset: 0 }
+#stage > canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px }
+</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.webgpu.js","three/webgpu":"../../node_modules/three/build/three.webgpu.js","three/tsl":"../../node_modules/three/build/three.tsl.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<div id="stage"></div>
+<script type="module" src="stage.ts"></script>
+</html>

@@ -32,6 +32,7 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/viewer/follow.ts` | The page that follows a real game. `real.ts` is its state without a browser, `reader.ts` reads photos and `forecaster.ts` judges the position, both beside the page |
 | `assets/kit.py` | Builds and paints the 3D models in Blender, from the colors in `src/design/`. `node assets/build.ts` writes them to `assets/models/` |
 | `assets/preview/` | Photographs the models in a real browser and times a full board of them: `node assets/preview/shoot.ts` |
+| `assets/trailer/` | Films the README trailer frame by frame in a real browser (`film-all.sh`), then cuts it with captions and sound (`edit.py`) and encodes it with Blender |
 | `oracle/` | A second implementation of the rules in Python, written only from the rules spec. `python oracle/check.py FILE.jsonl` replays recorded games and reports every difference |
 | `scripts/random-games.ts` | Plays complete random games and has the Python checker replay them, in parallel |
 | `scripts/speed.ts` | Full random games per second on one core. Part of the gate, which fails below 100,000 turns per second |
