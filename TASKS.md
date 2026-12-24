@@ -4,17 +4,18 @@
 
 ## Now
 
-- [ ] Gate 4: Quentin reviews the site, then the repository and the site go public
+- [ ] Photo evaluator on the phone: read the tiles and meeples, let the user correct them, show who is ahead. Waits for photos of the real tiles
 
 ## Later
 
 - [ ] Test the extra-turn explanation of the seat advantage with equal turns for every seat (Phase 8, R1)
 - [ ] Phases 5 to 9
-- [ ] Test the 3D view on a phone (Phase 4)
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-24: Any position on the table can be judged by playing out possible futures. Win chances passed the test fixed in advance: [evaluation](docs/evaluation.md)
+- 2026-12-24: The repository and the [site](https://quentin-drucker.github.io/carcassonne-research-lab/) are public. Quentin watched a replay and tried play mode on a phone
 - 2026-12-23: The replay opens with the four-player game. Games open in the view from above, and a first-time tip explains the view button
 - 2026-12-23: Steps 6.1 to 6.3, players that think ahead, and results and replays for 2 to 5 players: [findings 2](docs/findings-2.md). 156 games replayed identically and passed the independent checker
 - 2026-12-23: Play against 1 to 4 computer players on the 3D board, with mouse, touch or buttons. The game is saved in the browser, and a finished one can be replayed. Played to the end against master; phone layout checked at an emulated 375 × 812
