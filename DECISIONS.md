@@ -105,3 +105,12 @@ Context: The diorama must look handmade and still let anyone trace every road, c
 Decision: Walls, gates, roads, keeps, wells and monasteries follow the tile exactly. Houses, plants and crops are seeded scenery that keeps away from every border, gives way to meeples, and can be switched off. The viewer has its own shape code, so `scripts/tile-geometry.ts` stays an independent check. Node strips the types while serving the page, so there is no build step yet.
 Alternatives: One finished model per tile type (24 large files, and every copy looks the same). Sharing the drawing code (a mistake in it would then go unnoticed).
 Trade-offs: Publishing the website will need a small build step. That is a Phase 4 choice.
+
+## D-012 — Strategies change one thing about greedy at a time (2026-12-23)
+
+Status: accepted
+Context: The baseline agents should show what a strategic idea is worth, not only which program wins.
+Decision: One evaluation with three weights (promise, meeple, rival). Greedy has all three at 0. Saver, builder and blocker each switch on one, and balanced switches on all. The weights are untuned round numbers, stated openly.
+Evidence: On 1,000 matched decks each agent shows its named behavior clearly (docs/agents.md).
+Alternatives: Five separately designed agents (a difference would have many possible causes). Tuning now (the sweeps of Phase 8 answer that with proper samples).
+Trade-offs: The agents share blind spots, such as fields valued only by cities already completed.

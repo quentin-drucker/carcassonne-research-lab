@@ -1,7 +1,12 @@
 {
   "data/rulesets/base-v1.json": "9d76dc87e87e771c25f07ca5febf554548344c27ca0405041f731165c2c75367",
   "data/tiles/base-v1.json": "9fdd91358daa4442887a2f677c70d977e2f46a1b43429e64b9f34fdaa88dd62b",
+  "fixtures/agents/balanced@1.sha256": "dc1d1ce160f4d8d591c4b2d1e8a0a013622339ee2e42aeb8a033b884ddb5cdd0",
+  "fixtures/agents/blocker@1.sha256": "85d112e4f089a5a58d351138a4bccb143b533da1eeaeffcc65616698c39e8652",
+  "fixtures/agents/builder@1.sha256": "477ab2b2b4299cad221145a775976a2e985eaac40cb13b372ac55dee9f106917",
+  "fixtures/agents/greedy@1.sha256": "1ef4d24a8f800f0e57b484c0da9919f4ab367c843ba719b68875d1493dcf6266",
   "fixtures/agents/random@2.sha256": "82e86f4babf1fa3d979b07a5b330b5f4814459c9bcd76654bac688363ae496ea",
+  "fixtures/agents/saver@1.sha256": "161fb7627a41a17723243f6d942baa6f671848aa1d5a8546e74ccf783fc81e1e",
   "fixtures/random-games.jsonl": "3e17c785ef8f79b075aa484f2a2a18e64bcbb992199675b6d528b3343005dc33",
   "schemas/game-record.schema.json": "94439b55ca3e4aeb7fcb0cc7e90e7d1b469d8e0c55efb38ce60be4f1d1f3cf96",
   "schemas/ruleset.schema.json": "0bf0e469edf96c23013bfaf5e692b7a92e1dd67198ca0475a55958d5b7e4580e",
