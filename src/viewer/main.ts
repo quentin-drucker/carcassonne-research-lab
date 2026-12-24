@@ -1,5 +1,5 @@
 // The replay page. ?game=NAME&turn=N opens a recorded game from data/replays at a turn, and ?board=diorama|all shows a fixed board.
-// With ?picture=default|close|top it draws one frame and sends it to scripts/view.ts.
+// With ?picture=default|close|top|low it draws one frame and sends it to scripts/view.ts.
 import * as THREE from "three/webgpu";
 import { EMBLEMS, ICONS } from "../design/icons.ts";
 import { MOTION, PLAYERS, THEMES, cssVariables } from "../design/tokens.ts";
@@ -16,7 +16,6 @@ const send = (data: object) => fetch("/result", { method: "POST", body: JSON.str
 if (picture) addEventListener("unhandledrejection", (e) => void send({ error: String(e.reason?.stack ?? e.reason) }));
 
 const fixed = { diorama: DIORAMA, all: ALL_TILES }[query.get("board") ?? ""];
-const theme = query.get("backdrop") === "dark" ? THEMES.analysis.page : THEMES.reading.page;
 document.documentElement.style.cssText = cssVariables(THEMES.analysis);
 document.body.classList.toggle("bare", Boolean(picture || fixed));
 
@@ -28,10 +27,11 @@ const view = $("#view"), canvas = renderer.domElement;
 view.prepend(canvas);
 canvas.tabIndex = 0; canvas.setAttribute("role", "application");
 canvas.setAttribute("aria-label", "3D board. Arrow keys choose a tile, Enter goes through its features, plus and minus zoom, Q and E turn the board, Escape clears the choice.");
-const started = performance.now(), board = await buildBoard(tiles, 7, theme);
+const started = performance.now(), board = await buildBoard(tiles, 7, record ? "room" : THEMES.reading.page);
 
 let stale = true;
 const redraw = () => { stale = true; };
+const render = () => { board.follow(rig.camera); renderer.render(board.scene, rig.camera); };
 const rig = new Rig(canvas, record ? 45 : 0, redraw);
 
 // ---- The position on screen ----
@@ -53,14 +53,13 @@ function goTo(next: number, animate = true): void {
   next = Math.max(0, Math.min(last, Math.round(next)));
   if (next === step || !record) return;
   const forward = next === step + 1 && next <= record.turns.length && animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (drop) { drop = null; board.lift(0); }
+  if (drop) { drop = null; board.arrive(1); }
   step = next; game = gameAt(record, step);
   draw();
-  if (forward) { drop = { start: performance.now(), length: Math.min(MOTION.tile, 600 / speed()) }; board.lift(DROP); }
+  if (forward) { drop = { start: performance.now(), length: Math.min(MOTION.arrival, 700 / speed()) }; board.arrive(0); }
   if (rig.following) rig.fit(tiles.slice(0, count()), animate ? MOTION.tile : 0);
   if (!picture) report();
 }
-const DROP = 5;
 
 // ---- Text and controls ----
 const icon = (path: string, filled = false) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${filled ? "filled" : ""}"><path d="${path}"/></svg>`;
@@ -123,9 +122,9 @@ function frame(): void {
   if (drop) {
     const t = Math.min(1, (now - drop.start) / drop.length);
     if (t === 1) drop = null;
-    board.lift(DROP * (1 - t) ** 2); redraw();
+    board.arrive(t); redraw();
   }
-  if (stale) { stale = false; renderer.render(board.scene, rig.camera); } // An unchanged picture costs nothing.
+  if (stale) { stale = false; render(); } // An unchanged picture costs nothing.
 }
 
 function resize(): void {
@@ -196,6 +195,8 @@ const wanted = query.has("turn") ? Number(query.get("turn")) || 0 : picture ? ti
 for (const stop of query.get("via")?.split(",").map(Number) ?? []) goTo(stop, false); // For checking that the way to a turn does not matter.
 if (picture === "top") rig.setFlat(true);
 if (record) goTo(wanted, false); else { draw(); rig.fit(tiles, 0); }
+if (picture === "low") { rig.controls.target.y = 8; rig.camera.position.copy(direction(Number(query.get("from") ?? -52), 4)).multiplyScalar(330).add(rig.controls.target); rig.controls.update(); }
+if (query.has("arriving")) board.arrive(Number(query.get("arriving")));
 if (picture === "close") { rig.controls.target.set(3.5, 0.5, -4.6); rig.camera.position.copy(direction(-58, 29)).multiplyScalar(46).add(rig.controls.target); rig.controls.update(); }
 const chosen = query.get("select")?.split(".");
 if (chosen) choose({ tile: Number(chosen[0]), segment: chosen[1]! });
@@ -204,10 +205,10 @@ if (picture) {
   const buildMs = performance.now() - started, times: number[] = [], timer = new THREE.GPUTimer(renderer);
   for (let i = 0; i < 60; i++) {
     await new Promise(requestAnimationFrame);
-    timer.begin(); renderer.render(board.scene, rig.camera); void timer.end().then((r: { delta: number } | null) => r && times.push(r.delta));
+    timer.begin(); render(); void timer.end().then((r: { delta: number } | null) => r && times.push(r.delta));
   }
   await new Promise((r) => setTimeout(r, 200));
-  renderer.render(board.scene, rig.camera);
+  render();
   await send({ image: canvas.toDataURL("image/png"), triangles: board.triangles(), buildMs, gpuMs: times.sort((a, b) => a - b)[times.length >> 1] });
 } else {
   listen(); play(false);

@@ -26,7 +26,7 @@ export class Rig {
     this.camera = this.perspective; this.least = least; this.changed = changed;
     this.above.up.set(0, 0, -1);
     this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.maxPolarAngle = 1.45; this.controls.minDistance = 12; this.controls.maxDistance = 1200; this.controls.minZoom = 0.004; this.controls.maxZoom = 0.2;
+    this.controls.maxPolarAngle = 1.53; this.controls.minDistance = 12; this.controls.maxDistance = 1200; this.controls.minZoom = 0.004; this.controls.maxZoom = 0.2;
     this.controls.zoomToCursor = true;
     let held = false; // A click that moves nothing does not count as moving the camera.
     this.controls.addEventListener("start", () => { held = true; });

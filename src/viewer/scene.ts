@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PLAYERS, TERRAIN, VIEW } from "../design/tokens.ts";
 import { segments, tileType } from "../engine/tiles.ts";
 import { FLAT, REACH, areaOf, featureMask, groundPainter } from "./ground.ts";
+import { furnish } from "./room.ts";
 import { type Meeple, type PlacedTile, TILE, layout, segmentAt, standing } from "./layout.ts";
 
 /** Direction toward something seen at this azimuth and elevation, in degrees. */
@@ -34,6 +35,8 @@ const slab = new THREE.BoxGeometry(TILE - 0.03, 0.75, TILE - 0.03).translate(0, 
 
 /** Half the height of a meeple. Lying ones are moved this far, so that their middle is on their spot. */
 const HALF_MEEPLE = 0.85;
+/** How far above the board a new tile appears. */
+const DROP = 5;
 
 export interface View { count: number; meeples: readonly Meeple[]; scenery: boolean; /** Seen from straight above, where a standing meeple is only a thin bar. */ flat: boolean }
 
@@ -41,8 +44,10 @@ export interface BoardScene {
   scene: THREE.Scene;
   /** Shows the first `count` tiles. The result depends only on the view, not on what was shown before. */
   show(view: View): void;
-  /** Holds the newest tile this far above the board. At 0 it lands, and the shadows are drawn again. */
-  lift(height: number): void;
+  /** Lets the newest tile come down and fade in, from 0 (above the board and clear) to 1 (in place). */
+  arrive(progress: number): void;
+  /** Call before drawing with a camera. */
+  follow(camera: THREE.Camera): void;
   /** Frames one tile in a color, or none. */
   frame(tile: number | null, color?: string): void;
   highlight(parts: readonly { tile: number; segment: string }[], color?: string): void;
@@ -51,17 +56,22 @@ export interface BoardScene {
   triangles(): number;
 }
 
-/** Prepares a board on which all these tiles can appear, in this order. */
-export async function buildBoard(tiles: readonly PlacedTile[], seed: number, backdrop: string): Promise<BoardScene> {
+/** Prepares a board on which all these tiles can appear, in this order. It lies on a plain surface of this color, or on the table in the room. */
+export async function buildBoard(tiles: readonly PlacedTile[], seed: number, backdrop: string | "room"): Promise<BoardScene> {
   const pieces = layout(tiles, seed), models = await loadModels([...pieces.map((p) => p.model), "meeple"]);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(backdrop);
+  const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(VIEW.sky.above, VIEW.sky.below, VIEW.sky.strength));
   const sun = new THREE.DirectionalLight(VIEW.sun.color, VIEW.sun.strength);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   sun.shadow.autoUpdate = false; // The board only changes when a tile is placed.
   scene.add(sun, sun.target);
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: backdrop, roughness: 1 }));
-  table.receiveShadow = true; scene.add(table);
+  let follow = (_: THREE.Camera) => {};
+  if (backdrop === "room") follow = furnish(scene, areaOf(tiles));
+  else {
+    scene.background = new THREE.Color(backdrop);
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2).translate(0, -0.76, 0), new THREE.MeshStandardNodeMaterial({ color: backdrop, roughness: 1 }));
+    table.receiveShadow = true; scene.add(table);
+  }
 
   // One instanced mesh per model, with room for every piece of the finished board. They share one material: the paint is in the vertices.
   const paint = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92 }), stretch = new THREE.Matrix4();
@@ -88,7 +98,7 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, bac
   let now: View = { count: 0, meeples: [], scenery: true, flat: false };
 
   function show(view: View): void {
-    now = view;
+    settle(); now = view;
     const shown = standing(pieces, view.count, view.meeples).filter((p) => view.scenery || !p.scenery), groups = Map.groupBy(shown, (p) => p.model);
     for (const kind of kinds) {
       kind.shown = groups.get(kind.name) ?? [];
@@ -124,21 +134,39 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, bac
     sun.shadow.needsUpdate = true;
   }
 
-  const moved = new THREE.Matrix4();
-  function lift(height: number): void {
-    const newest = now.count - 1, t = tiles[newest]!;
-    for (const { mesh, shown } of kinds) { // The newest tile's pieces are the last ones of every kind.
-      for (let i = shown.length - 1; i >= 0 && shown[i]!.tile === newest; i--) { moved.copy(places.get(shown[i]!)!).elements[13] = height; mesh.setMatrixAt(i, moved); }
-      mesh.instanceMatrix.needsUpdate = true;
+  // While a tile arrives, see-through copies stand in for its pieces, so the rest of the board can stay solid.
+  const clear = <T extends THREE.Material>(m: T): T => { const copy = m.clone(); copy.transparent = true; return copy; };
+  const thin = { paint: clear(paint), side: clear(side), top: new THREE.MeshStandardNodeMaterial({ roughness: 1, transparent: true }), cloth: cloth.map(clear) }, arriving = new THREE.Group(); scene.add(arriving);
+  let solid: (() => void) | null = null;
+  const settle = () => { solid?.(); solid = null; };
+
+  function arrive(progress: number): void {
+    const newest = now.count - 1, t = tiles[newest]!, { mesh: ground, top } = grounds[newest]!;
+    if (progress >= 1) { settle(); edgePaint.opacity = 1; edge.position.y = 0; drawShadows(); return; }
+    if (!solid) {
+      const folk = (people.children as THREE.Mesh[]).filter((m) => Math.round(m.userData.x / TILE) === t.x && Math.round(-m.userData.z / TILE) === t.y), height = folk.map((m) => m.position.y);
+      const full = kinds.map((k) => k.mesh.count);
+      for (const { mesh, shown } of kinds) for (let i = shown.length - 1; i >= 0 && shown[i]!.tile === newest; i--) { // The newest tile's pieces are the last ones of every kind.
+        const copy = new THREE.Mesh(mesh.geometry, thin.paint); copy.matrixAutoUpdate = false; copy.matrix.copy(places.get(shown[i]!)!); copy.receiveShadow = true;
+        arriving.add(copy); mesh.count = i; mesh.visible = i > 0;
+      }
+      thin.top.map = top.map; thin.top.needsUpdate = true; ground.material = [thin.side, thin.side, thin.top, thin.side, thin.side, thin.side];
+      folk.forEach((m) => { m.material = thin.cloth[m.userData.player]!; m.userData = { ...m.userData, base: m.position.y }; });
+      solid = () => {
+        arriving.clear(); arriving.position.y = 0; ground.material = [side, side, top, side, side, side]; ground.position.y = 0;
+        kinds.forEach((k, i) => { k.mesh.count = full[i]!; k.mesh.visible = full[i]! > 0; });
+        folk.forEach((m, i) => { m.material = cloth[m.userData.player]!; m.position.y = height[i]!; });
+      };
     }
-    grounds[newest]!.mesh.position.y = height; edge.position.y = height;
-    for (const mesh of people.children) if (Math.round(mesh.userData.x / TILE) === t.x && Math.round(-mesh.userData.z / TILE) === t.y) mesh.position.y = height + (mesh.userData.lying ? 0.24 : now.flat ? 1.8 : 0.02);
-    sun.shadow.needsUpdate = false;
-    if (height === 0) drawShadows();
+    const height = DROP * (1 - progress) ** 2;
+    arriving.position.y = ground.position.y = edge.position.y = height;
+    for (const m of people.children) if (m.userData.base !== undefined) m.position.y = m.userData.base + height;
+    for (const m of [thin.paint, thin.side, thin.top, ...thin.cloth, edgePaint]) m.opacity = progress;
+    sun.shadow.needsUpdate = false; // The shadow falls when the tile lands.
   }
 
-  const edgePaint = new THREE.MeshBasicNodeMaterial(), edge = new THREE.Group(); edge.visible = false; scene.add(edge);
-  for (const [x, z, w, d] of [[0, -4.9, 10, 0.22], [0, 4.9, 10, 0.22], [-4.9, 0, 0.22, 10], [4.9, 0, 0.22, 10]] as const) edge.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d).translate(x, 0.07, z), edgePaint));
+  const edgePaint = new THREE.MeshBasicNodeMaterial({ transparent: true }), edge = new THREE.Group(); edge.visible = false; scene.add(edge);
+  for (const [x, z, w, d] of [[0, -4.8, 10, 0.4], [0, 4.8, 10, 0.4], [-4.8, 0, 0.4, 9.2], [4.8, 0, 0.4, 9.2]] as const) edge.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d).translate(x, 0.07, z), edgePaint));
   const frame = (tile: number | null, color?: string) => {
     edge.visible = tile !== null;
     if (tile !== null) { edge.position.set(tiles[tile]!.x * TILE, 0, -tiles[tile]!.y * TILE); edgePaint.color.set(color!); }
@@ -178,5 +206,5 @@ export async function buildBoard(tiles: readonly PlacedTile[], seed: number, bac
   }
 
   const triangles = () => kinds.reduce((n, { mesh }) => n + (mesh.geometry.getIndex()!.count / 3) * mesh.count, 0);
-  return { scene, show, lift, frame, highlight, pick, triangles };
+  return { scene, show, arrive, follow, frame, highlight, pick, triangles };
 }

@@ -4,12 +4,12 @@
 
 ## Now
 
-- [ ] 4.3 and 4.4 Selection and replay controls: working. Quentin gives input on the look (light or dark backdrop) before polish
+- [ ] 4.3 and 4.4 Selection and replay controls: working. table, room, fade-in and thicker outline added at Quentin's request. Waiting for his look at them
 
 ## Next
 
 - [ ] 4.5 The first public page, then Gate 4
-- [ ] Before Gate 4: a full board takes 17.2 ms per frame on the Intel chip at 2560 × 1600. The budget is 16.7 ms
+- [ ] Before Gate 4: a full board on the table takes 19.3 ms per frame on the Intel chip at 2560 × 1600 (17.4 ms before the table). The budget is 16.7 ms
 
 ## Later
 
