@@ -4,11 +4,11 @@
 
 ## Now
 
-- [ ] Gate 3: Quentin reviews the [first findings](docs/findings-1.md)
+- [ ] 4.1 Full tile coverage: all 24 types pass the tracing test in every rotation
 
 ## Next
 
-- [ ] Phase 4 (see the master plan)
+- [ ] 4.2 to 4.5 Full boards, controls, replay and the first public page, then Gate 4
 
 ## Later
 
@@ -19,6 +19,7 @@
 
 ## Done
 
+- 2026-12-23: **Gate 3** passed. Quentin approved the [first findings](docs/findings-1.md)
 - 2026-12-23: 3.5 First results from 330,000 games: a tournament of six agents, and the seat advantage for 2 to 5 players
 - 2026-12-23: 3.4 Statistics with one deck as one sample. On made-up data with known answers, 95% intervals contain the truth about 95% of the time. Counting games as samples would give 66%
 - 2026-12-23: 3.3 Greedy, saver, builder, blocker and balanced. Each beats random, and 1,000 matched decks confirm that each behaves as named ([agents](docs/agents.md))
