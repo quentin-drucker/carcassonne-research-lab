@@ -15,6 +15,7 @@ The target design is in section 4 of [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md).
 | `src/engine/random.ts` | Seeded random streams that do not affect each other |
 | `src/agents/` | Computer players. `agent.ts` defines what they see and return. `heuristic.ts` values a position by three weights, and `strategies.ts` sets them. `index.ts` lists every released version. `judgment.ts`, `lookahead.ts` and `thinkers.ts` are the players that think ahead. Described in [docs/agents.md](docs/agents.md) |
 | `scripts/agent-behavior.ts` | Measures whether each strategy behaves as named, against greedy on the same decks |
+| `src/evaluation/` | `position.ts` rebuilds a game from what lies on the table, `futures.ts` plays out possible endings and gives win chances and projected scores. How far to trust them: `docs/evaluation.md`, measured with `scripts/forecast-test.ts` |
 | `src/experiments/play.ts` | Plays one game between agents from its seeds, with or without a full record |
 | `src/experiments/schedule.ts` | Which games an experiment consists of: every group of agents on every deck, once per seat rotation |
 | `src/experiments/run.ts`, `worker.ts` | Plays them on all cores. Continues interrupted runs and never changes finished ones |
