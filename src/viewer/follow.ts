@@ -1,8 +1,9 @@
-// Follows a game on a real table: tiles by hand from a picker, or from a photo, and a forecast of who will win.
+// Follows a game on a real table: tiles by hand from a picker, or from a photo, with a forecast of who will win and the best turns for a tile.
 import * as THREE from "three/webgpu";
 import { ICONS } from "../design/icons.ts";
 import { TABLE, THEMES, WOOD, cssVariables } from "../design/tokens.ts";
 import { type Rotation, START_TILE, TILES, segments, tileType } from "../engine/tiles.ts";
+import { type Advice, LEVELS, STRONGEST, type Style, THINKING } from "../evaluation/advice.ts";
 import type { Forecast } from "../evaluation/futures.ts";
 import { MEEPLE_COLORS, type MeepleColor } from "../vision/meeples.ts";
 import { Rig } from "./camera.ts";
@@ -27,6 +28,16 @@ type Mode = { kind: "idle" } | { kind: "setup" } | { kind: "reading" }
 let mode: Mode = { kind: game ? "idle" : "setup" }, chosen: MeepleColor[] = game?.players ?? ["red", "blue"], notice = "";
 /** Tiles from the last photo worth a second look, and what the photo showed at each square. */
 let check: string[] = [], crops = new Map<string, HTMLCanvasElement>();
+
+/** How the best turns are found, and when they are shown without asking: never, always, or for one color. */
+const ADVISER = "carcassonne-adviser";
+let style: Style = { ...STRONGEST }, when = "ask", settingsOpen = false;
+try {
+  const kept = JSON.parse(localStorage.getItem(ADVISER)!) as { style: Style; when: string };
+  if (kept.style.thinking in THINKING && [kept.style.rivals, kept.style.meeples, kept.style.promises].every((l) => l in LEVELS)) { style = { ...kept.style }; when = String(kept.when); }
+} catch { /* Nothing stored yet. */ }
+/** The advice for one tile on one board. It goes when either changes. */
+let advice: { game: Real; tile: string; found: Advice | null; failed: boolean; /** Which of the moves the board points at. */ shown: number } | null = null, adviser: Worker | null = null;
 
 const renderer = await createRenderer({ powerPreference: "high-performance" }), view = $("#view"), canvas = renderer.domElement;
 view.prepend(canvas); canvas.tabIndex = 0; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "The board. Every tile can also be changed with the buttons.");
@@ -55,6 +66,8 @@ function draw(): void {
   const color = game ? WOOD[game.players[game.next]!] : WOOD.red, tile = mode.kind === "place" ? mode.tile : trial?.tile.tile;
   const free = game && tile ? placesFor(game, tile).filter((p) => !trial || key(p) !== key(trial.tile)) : [];
   board.offer(free, spots, trial?.claim ? trial.spots.indexOf(trial.claim) : null, THEMES.analysis.text);
+  const to = advised();
+  board.suggest(to && !(trial && key(trial.tile) === key(to.tile)) ? { tile: to.tile, meeple: to.segment ? meepleSpot(to.tile, to.segment, colorOf(game!.next)) : null } : null, color);
   const edited = mode.kind === "edit" ? tiles.findIndex((t) => key(t) === key(mode as { x: number; y: number })) : -1;
   if (trial) board.frame(tiles.length - 1, color); else board.frame(edited >= 0 ? edited : null, THEMES.analysis.text);
   board.highlight([]);
@@ -62,7 +75,10 @@ function draw(): void {
   redraw();
 }
 
-function go(next: Mode, say = ""): void { mode = next; notice = say; panel(); draw(); }
+function go(next: Mode, say = ""): void {
+  if (advice && (advice.game !== game || (next.kind === "place" ? next.tile : next.kind === "trial" ? next.tile.tile : null) !== advice.tile)) stopAdvice();
+  mode = next; notice = say; panel(); draw();
+}
 
 /** Makes a change that can be undone. */
 function change(next: Real, then: Mode = { kind: "idle" }, say = ""): void {
@@ -77,9 +93,29 @@ function panel(): void {
   $("#standings").hidden = !game || mode.kind === "setup";
   const say = notice ? `<p>${notice}</p>` : "", acts: Record<string, () => void> = {}, pictures: [string, HTMLCanvasElement][] = [];
   const button = (name: string, label: string, act: () => void, kind = "", more = "") => { acts[name] = act; return `<button data-key="${name}" class="${kind}" ${more}>${label}</button>`; };
+  const best = (tile: string, kind: string): string => {
+    if (problem(game!)) return "<p>Correct the mistake on the board to see the best move.</p>";
+    if (!advice) return button("best", "Show the best move", () => askAdvice(tile), kind);
+    if (advice.failed) return "<p>The best move could not be worked out for this board.</p>";
+    if (!advice.found) return `<p class="thinking">Looking for ${game!.players[game!.next]}'s best move.</p>`;
+    const now = mode.kind === "trial" ? mode : null, to = advised()!, there = now && key(now.tile) === key(to.tile) && now.tile.rotation === to.tile.rotation && now.claim === to.segment;
+    return `<fieldset class="advice"><legend>Best moves for ${game!.players[game!.next]}</legend>${advice.found.turns.map((a, i) => {
+      const t: PlacedTile = { tile, x: a.x, y: a.y, rotation: a.rotation }, places = claimable(game!, t), gain = playTurn(game!, t, a.segment).scores[game!.next]! - game!.scores[game!.next]!;
+      pictures.push([`best${i}`, tilePicture(tile, a.rotation)]);
+      return button(`best${i}`, `<span><strong>${a.segment ? `Meeple on ${placeNames(places)[places.indexOf(a.segment)]!.toLowerCase()}` : "No meeple"}</strong>${gain ? `, scores ${gain}` : ""}<br>${i === 0 ? "Best found" : a.behind < 0.5 ? "About as good" : `${a.behind.toFixed(1)} points weaker`}</span>`, () => point(i), "", `aria-pressed="${i === advice!.shown}"`);
+    }).join("")}${there ? "" : button("there", "Place it there", tryAdvised, now ? "" : "main")}</fieldset>`;
+  };
+  const select = (name: string, label: string, value: string, options: [string, string][]) => `<label>${label}<select data-key="set-${name}" data-setting="${name}">${options.map(([v, text]) => `<option value="${v}" ${v === value ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
+  const settings = () => `<details class="meeples" ${settingsOpen ? "open" : ""}><summary data-key="settings">Best move settings</summary>
+    ${select("when", "Show it", when, [["ask", "When I ask"], ["always", "On every turn"], ...game!.players.map((c): [string, string] => [c, `On ${c}'s turns`])])}
+    ${select("thinking", "Thinking", style.thinking, [["quick", "Quick"], ["master", "Like the master"], ["deep", "Deep, slower"]])}
+    ${select("rivals", "Opponents", style.rivals, [["off", "Ignore them"], ["normal", "Normal"], ["more", "Hold them back"]])}
+    ${select("meeples", "Meeples", style.meeples, [["off", "Spend freely"], ["normal", "Normal"], ["more", "Save more"]])}
+    ${select("promises", "Unfinished features", style.promises, [["off", "Only sure points"], ["normal", "Normal"], ["more", "Expect more"]])}
+    <p>It plays each move on for six turns with shuffled tiles and compares the results. "Normal" was tuned to win. It finds strong moves, not provably perfect ones.</p></details>`;
   let html = "";
   if (mode.kind === "setup") {
-    html = `<h2>Follow a real game</h2>${say}<p>Copy the game on your table, tile by tile or from a photo, and see who is ahead.</p>
+    html = `<h2>Follow a real game</h2>${say}<p>Copy the game on your table, tile by tile or from a photo, and see who is ahead and what the best move is.</p>
       <fieldset><legend>Who is playing? Choose in playing order.</legend><div class="choices">${MEEPLE_COLORS.map((c) => button(c, `${wood(c)}${title(c)}${chosen.includes(c) ? ` ${chosen.indexOf(c) + 1}` : ""}`, () => { chosen = chosen.includes(c) ? chosen.filter((o) => o !== c) : [...chosen, c]; panel(); }, "", `aria-pressed="${chosen.includes(c)}"`)).join("")}</div></fieldset>
       ${button("photo", "Start from a photo", askPhoto, "main", chosen.length < 2 ? "disabled" : "")}${button("first", "Start with the first tile", () => { rig.following = true; change(newGame(chosen)); }, "", chosen.length < 2 ? "disabled" : "")}
       ${game ? button("keep", "Keep the game I have", () => go({ kind: "idle" }), "quiet") : ""}`;
@@ -91,17 +127,18 @@ function panel(): void {
       pictures.push([`tile-${t.id}`, tilePicture(t.id, 0)]);
       return button(`tile-${t.id}`, `<span>${n} left</span>`, () => pickTile(t.id), "", `aria-label="${tileName(t.id)}, ${n} left" title="${tileName(t.id)}" ${n < 1 && !use ? "disabled" : ""}`);
     }).join("")}</div>${button("cancel", "Cancel", () => go(replace ? { kind: "edit", x: replace.x, y: replace.y } : { kind: "idle" }), "quiet")}`;
-  } else if (mode.kind === "place") html = `<h2>Where was it placed?</h2><p>Choose one of ${plural(placesFor(game!, mode.tile).length, "marked place")} on the board.</p>
-      <div class="choices">${button("next", "First place", nextPlace)}${button("cancel", "Other tile", () => go({ kind: "pick" }), "quiet")}</div>`;
+  } else if (mode.kind === "place") html = `<h2>Where does it go?</h2><p>${placesFor(game!, mode.tile).length ? `Choose one of ${plural(placesFor(game!, mode.tile).length, "marked place")} on the board.` : "This tile fits nowhere. Put it aside and draw another."}</p>
+      ${placesFor(game!, mode.tile).length ? best(mode.tile, "main") : ""}
+      <div class="choices">${button("next", "First place", nextPlace)}${button("cancel", "Other tile", () => go({ kind: "pick" }), "quiet")}</div>${settings()}`;
   else if (mode.kind === "trial") {
     const { tile, spots, claim } = mode, turns = turnsAt(game!, tile.tile, tile.x, tile.y), names = placeNames(spots), mover = title(game!.players[game!.next]!), sound = !problem(game!);
     pictures.push(["hand", tilePicture(tile.tile, tile.rotation)]);
-    html = `<h2>${mover}'s turn</h2><div class="hand" data-picture="hand"><p>Turn the tile and add a meeple if one was placed.</p></div>
+    html = `<h2>${mover}'s turn</h2>${best(tile.tile, "")}<div class="hand" data-picture="hand"><p>Turn the tile and add a meeple if one was placed.</p></div>
       <div class="choices">${button("next", "Next place", nextPlace)}${button("turn", "Turn tile (R)", turnTrial, "", turns.length < 2 ? "disabled" : "")}</div>
       <fieldset><legend>${mover}'s meeple</legend><div class="choices">${button("none", "None", () => go({ ...(mode as typeof mode & { kind: "trial" }), claim: null }), "", `aria-pressed="${claim === null}"`)}${spots.map((s, i) => button(`s${s}`, `${icon(KINDS[s[0]!]![1])}${names[i]}`, () => go({ ...(mode as typeof mode & { kind: "trial" }), claim: s }), "", `aria-pressed="${claim === s}"`)).join("")}</div></fieldset>
       ${button("play", "Play and count points", () => { const before = game!, after = playTurn(before, tile, claim), gains = after.scores.flatMap((s, i) => (s > before.scores[i]! ? [`${title(after.players[i]!)} +${s - before.scores[i]!}`] : [])); change(after, { kind: "idle" }, gains.length ? `Points: ${gains.join(", ")}.` : ""); }, "main", sound ? "" : "disabled")}
       ${button("only", "Only add the tile", () => change(claim === null ? putTile(game!, tile) : putMeeple(putTile(game!, tile), tile.x, tile.y, claim, game!.next)))}
-      ${button("cancel", "Cancel", () => go({ kind: "idle" }), "quiet")}`;
+      ${button("cancel", "Cancel", () => go({ kind: "idle" }), "quiet")}${settings()}`;
   } else if (mode.kind === "edit") {
     const { x, y } = mode, t = tileAt(game!, x, y)!, twin = shieldTwin(t.tile), places = segments(tileType(t.tile)), names = placeNames(places), crop = crops.get(key(t)), stay: Mode = { kind: "edit", x, y };
     const replaceBy = (n: PlacedTile) => { check = check.filter((c) => c !== key(n)); change(putTile(game!, n), stay); };
@@ -120,7 +157,7 @@ function panel(): void {
       ${over ? "" : button("add", "Add a tile", () => go({ kind: "pick" }), check.length ? "" : "main")}
       ${button("photo", "Update from a photo", askPhoto)}
       <p>Select a tile on the board to change it.</p>
-      <div class="choices">${button("undo", "Undo", () => { game = past.pop()!; check = []; save(); go({ kind: "idle" }); standings(); }, "quiet", past.length ? "" : "disabled")}${button("new", "New game", () => go({ kind: "setup" }), "quiet")}</div>`;
+      <div class="choices">${button("undo", "Undo", () => { game = past.pop()!; check = []; save(); go({ kind: "idle" }); standings(); }, "quiet", past.length ? "" : "disabled")}${button("new", "New game", () => go({ kind: "setup" }), "quiet")}</div>${over ? "" : settings()}`;
   }
   p.innerHTML = html;
   for (const [name, picture] of pictures) (p.querySelector(`[data-picture="${name}"]`) ?? p.querySelector(`[data-key="${name}"]`))!.prepend(picture);
@@ -130,6 +167,13 @@ function panel(): void {
     s.onfocus = () => { board.highlight([{ tile: game!.tiles.findIndex((t) => t.x === x && t.y === y), segment: s.dataset.place! }], THEMES.reading.panel); redraw(); };
     s.onchange = () => change(putMeeple(game!, x, y, s.dataset.place!, s.value === "" ? null : Number(s.value)), mode);
   }
+  for (const s of p.querySelectorAll<HTMLSelectElement>("[data-setting]")) s.onchange = () => {
+    const name = s.dataset.setting!;
+    if (name === "when") when = s.value; else style = { ...style, [name]: s.value };
+    try { localStorage.setItem(ADVISER, JSON.stringify({ style, when })); } catch { /* The settings last until the page closes. */ }
+    if (advice && name !== "when") askAdvice(advice.tile);
+  };
+  p.querySelector("details")?.addEventListener("toggle", (e) => { settingsOpen = (e.target as HTMLDetailsElement).open; });
   if (focused) p.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus(); // The buttons were made anew.
 }
 
@@ -138,7 +182,11 @@ function showCheck(): void { const [x, y] = check[0]!.split(",").map(Number); ed
 
 function pickTile(tile: string): void {
   if (mode.kind !== "pick") return;
-  if (!mode.replace) { go({ kind: "place", tile }); return; }
+  if (!mode.replace) {
+    go({ kind: "place", tile });
+    if ((when === "always" || when === game!.players[game!.next]) && !problem(game!) && placesFor(game!, tile).length) askAdvice(tile);
+    return;
+  }
   // Keep the turn if it fits, or take one that does.
   const { x, y, rotation } = mode.replace, others = { ...game!, tiles: game!.tiles.filter((t) => t.x !== x || t.y !== y) }, turns = turnsAt(others, tile, x, y);
   check = check.filter((c) => c !== `${x},${y}`);
@@ -163,6 +211,35 @@ function turnEdited(): void {
   if (mode.kind !== "edit") return;
   const t = tileAt(game!, mode.x, mode.y)!;
   change(putTile(game!, { ...t, rotation: ((t.rotation + 1) & 3) as Rotation }), mode);
+}
+
+// ---- The best turns ----
+function stopAdvice(): void { adviser?.terminate(); adviser = null; advice = null; }
+function askAdvice(tile: string): void {
+  stopAdvice();
+  const asked = { game: game!, tile, found: null as Advice | null, failed: false, shown: 0 }, { scores, next, tiles, meeples } = game!;
+  advice = asked;
+  const worker = adviser = new Worker(new URL("./adviser.ts", import.meta.url), { type: "module" });
+  const done = () => { worker.terminate(); if (adviser === worker) adviser = null; };
+  worker.onerror = () => { done(); asked.failed = true; panel(); };
+  worker.onmessage = (e: MessageEvent<Advice>) => { done(); asked.found = e.data; point(0); };
+  worker.postMessage({ position: { scores, next, tiles, meeples }, tile, style });
+  panel();
+}
+/** The move the board points at. */
+function advised(): { tile: PlacedTile; segment: string | null } | null {
+  const a = advice?.found?.turns[advice.shown];
+  return a ? { tile: { tile: advice!.tile, x: a.x, y: a.y, rotation: a.rotation }, segment: a.segment } : null;
+}
+/** Points at one of the best moves without making it. */
+function point(i: number): void {
+  advice!.shown = i;
+  const { x, y } = advised()!.tile;
+  panel(); draw(); rig.reveal(x * TILE, -y * TILE);
+}
+function tryAdvised(): void {
+  const { tile, segment } = advised()!;
+  go({ kind: "trial", tile, spots: claimable(game!, tile), claim: segment }); rig.reveal(tile.x * TILE, -tile.y * TILE);
 }
 
 // ---- Photos ----
@@ -262,6 +339,7 @@ canvas.addEventListener("pointerup", (e) => {
     const picked = board.pickOffer(ray);
     if (!picked) return;
     if ("segment" in picked) { if (mode.kind === "trial") { const s = mode.spots[picked.segment]!; go({ ...mode, claim: mode.claim === s ? null : s }); } }
+    else if (advised() && key(advised()!.tile) === key(picked)) tryAdvised();
     else tryAt(mode.kind === "place" ? mode.tile : mode.tile.tile, picked.x, picked.y);
     return;
   }
