@@ -70,6 +70,9 @@ test("game record accepts a valid example and rejects broken ones", () => {
     [/already used/, (r) => (r.turns[0]!.x = 0)],
     [/no segment/, (r) => (r.turns[0]!.meeple = "c0")],
     [/one seed/, (r) => r.seeds.agents.pop()],
+    [/32-bit/, (r) => (r.seeds.tiles = 2 ** 32)],
+    [/do not follow/, (r) => { r.turns = []; r.endDiscards = [r.deck.join()]; }],
+    [/deck is not/, (r) => (r.deck = [r.deck.join()])],
   ];
   for (const [message, breakIt] of badContent) {
     const record = sampleRecord();

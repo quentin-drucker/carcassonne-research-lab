@@ -6,5 +6,10 @@
   "schemas/ruleset.schema.json": "0bf0e469edf96c23013bfaf5e692b7a92e1dd67198ca0475a55958d5b7e4580e",
   "schemas/run-manifest.schema.json": "be7116928aa42e217ada2090dc077ebc4ae97636712e134c83f23e2e424552e8",
   "schemas/tile-set.schema.json": "6e7d87710d33369e17d590cb31e13d7e2252dbf0a7b5962568f7e7f7431ad1db",
-  "schemas/turn-state.schema.json": "12b6b89320c63376a11593bd1cdf3482276b770af4f420924063e97362ae7948"
+  "schemas/turn-state.schema.json": "12b6b89320c63376a11593bd1cdf3482276b770af4f420924063e97362ae7948",
+  "src/engine/board.ts": "13ef1361e90d96e77bdfa65ac987f02495439206565bac5936d96c2992751452",
+  "src/engine/game.ts": "bb30c0eb40ffb13419a356c6b038d6fb65a2fa94066ace28a37d5c68d7a5d191",
+  "src/engine/landscape.ts": "d1ed408aae58834e0f58f5205749c1a1091b12e45f62f538d14a30fb5a296ad5",
+  "src/engine/random.ts": "07f61517b661588ca7e944e68d746179441913588a7df41e91c6731e7a959bb9",
+  "src/engine/tiles.ts": "899ffe5f980359d82db07f82176484f5f60f5a8128dbcb61b9ba97c4196a1d10"
 }

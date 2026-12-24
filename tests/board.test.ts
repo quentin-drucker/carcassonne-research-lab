@@ -135,6 +135,24 @@ test("the board reaches as far as a game can go", () => {
   assert.deepEqual([xOf(cellOf(-71, 71)), yOf(cellOf(-71, 71))], [-71, 71]);
 });
 
+test("cells off the board are refused, not wrapped around to the other side", () => {
+  assert.throws(() => cellOf(145, -2), RangeError);
+  assert.throws(() => cellOf(0.5, 0), RangeError);
+  const board = new Board();
+  const monastery = type("monastery");
+  assert.equal(board.canPlace(monastery, cellOf(73, 0), 0), false, "outer ring");
+  board.place(monastery, cellOf(72, 0), 0);
+  const moves: number[] = [];
+  const count = board.placements(monastery, moves);
+  assert.deepEqual(moves.slice(0, count).map((m) => [xOf(m >> 2), yOf(m >> 2)]).sort(), [[71, 0], [72, -1], [72, 1]]);
+  assert.equal(board.canPlace(monastery, cellOf(-72, 1), 0), false);
+});
+
+test("seeds that could repeat another game are refused", () => {
+  for (const seed of [332426173743104, 2 ** 32, -1, 0.5, NaN]) assert.throws(() => seededRandom(seed, "tiles"), RangeError);
+  assert.notEqual(seededRandom(2 ** 32 - 1, "tiles")(), seededRandom(0, "tiles")());
+});
+
 test("random streams are repeatable, separate and even", () => {
   const take = (seed: number, stream: string) => Array.from({ length: 5 }, seededRandom(seed, stream));
   assert.deepEqual(take(1, "tiles"), take(1, "tiles"));

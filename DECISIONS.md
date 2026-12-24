@@ -55,3 +55,11 @@ Context: Turning a straight road by half changes nothing. Listing both would mak
 Decision: Move lists contain each distinct orientation once. Replays may still use any of the four rotations.
 Alternatives: List all four rotations.
 Trade-offs: The number of moves per turn is not comparable with studies that count all rotations.
+
+## D-006 — The TypeScript engine is fast enough (2026-12-23)
+
+Status: accepted
+Context: Step 1.7 asked for at least 100,000 random turns per second per worker. Below that, Rust would be reconsidered.
+Decision: Keep TypeScript and optimize nothing now. Full games, with meeples, scoring and undo, ran at 1.17 million turns per second on one core. With 20 workers at once, the slowest still ran at 0.85 million (Core Ultra 9 275HX, Node 24.20, `node scripts/speed.ts`).
+Alternatives: Rust with WebAssembly. Further tuning of the TypeScript code.
+Trade-offs: Agents that evaluate positions will be slower than random play. Measure again when tree search arrives.

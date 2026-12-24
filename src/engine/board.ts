@@ -1,13 +1,19 @@
 import { TILES, rotateEdges, type Rotation } from "./tiles.ts";
 
-// 71 tiles can reach at most 71 steps from the start, plus an empty border.
-const REACH = 72;
+// 71 tiles can reach at most 71 steps from the start. The outermost ring of cells always stays empty.
+const REACH = 73;
 const WIDTH = 2 * REACH + 1;
 const EMPTY = -1;
 
-export const cellOf = (x: number, y: number): number => (y + REACH) * WIDTH + x + REACH;
+export function cellOf(x: number, y: number): number {
+  if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > REACH || Math.abs(y) > REACH) throw new RangeError(`off the board: ${x},${y}`);
+  return (y + REACH) * WIDTH + x + REACH;
+}
 export const xOf = (cell: number): number => (cell % WIDTH) - REACH;
 export const yOf = (cell: number): number => Math.floor(cell / WIDTH) - REACH;
+
+/** 1 for cells that may hold a tile, 0 for the outer ring. */
+const INSIDE = Uint8Array.from({ length: WIDTH * WIDTH }, (_, cell) => (Math.abs(xOf(cell)) < REACH && Math.abs(yOf(cell)) < REACH ? 1 : 0));
 
 /** Steps to the neighboring cell on the N, E, S and W sides. */
 const STEP = [WIDTH, 1, -WIDTH, -1] as const;
@@ -53,9 +59,9 @@ export class Board {
     return this.history.length;
   }
 
-  /** Rules T2 to T4, for any rotation. The first tile may go anywhere. */
+  /** Rules T2 to T4, for any rotation. The first tile may go anywhere. False for a tile, cell or rotation that does not exist. */
   canPlace(type: number, cell: number, rotation: number): boolean {
-    if (this.tile[cell] !== EMPTY) return false;
+    if (!TILES[type] || !INSIDE[cell] || (rotation & 3) !== rotation || this.tile[cell] !== EMPTY) return false;
     if (this.size === 0) return true;
     return this.need[cell] !== 0 && ((FITS[type * 256 + this.need[cell]!]! >> rotation) & 1) === 1;
   }
@@ -89,7 +95,7 @@ export class Board {
     let added = 0;
     for (let side = 0; side < 4; side++) {
       const neighbor = cell + STEP[side]!;
-      if (this.tile[neighbor] === EMPTY && this.need[neighbor] === 0) {
+      if (INSIDE[neighbor] && this.tile[neighbor] === EMPTY && this.need[neighbor] === 0) {
         this.open.push(neighbor);
         added++;
       }

@@ -104,6 +104,17 @@ test("F1-F5, G7, E5: tracked features equal a full recount after every placement
         if (f.complete) met[f.kind === "road" ? "roads" : f.kind === "city" ? "cities" : "monasteries"]++;
         met.bordered += f.completedCities;
       }
+      // Open ends are not in the recorded state, but a wrong count would spoil later scoring.
+      for (const s of land.cells.flatMap((_, t) => land.segmentsOf(t))) {
+        if (land.feature(s) !== s || !["road", "city"].includes(land.kind(s))) continue;
+        const open = land.members(s).reduce((sum, m) => {
+          const p = placed[m >> 3]!;
+          const name = land.segmentName(m);
+          const { sides } = TILES[p.type]![name[0] === "c" ? "cities" : "roads"][+name[1]!]!;
+          return sum + sides.filter((side) => { const [dx, dy] = DELTA[("NESW".indexOf(side) + p.rotation) % 4]!; return !placed.some((q) => q.x === p.x + dx && q.y === p.y + dy); }).length;
+        }, 0);
+        assert.equal(land.openEnds(s), open, `seed ${seed}, tile ${placed.length}, segment ${s}`);
+      }
       for (const s of land.cells.flatMap((_, t) => land.segmentsOf(t)))
         if (land.kind(s) !== "field" && land.kind(s) !== "monastery" && land.members(s).length > land.tileCount(s)) met.countedOnce++;
     });

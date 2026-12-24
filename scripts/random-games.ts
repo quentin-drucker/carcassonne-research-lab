@@ -15,6 +15,7 @@ import { turnState } from "../src/formats/state.ts";
 
 const DECK = TILES.flatMap((t, i) => Array<number>(t.count - (t.id === START_TILE ? 1 : 0)).fill(i));
 
+// One stream drives the shuffle and every seat, which is fine for checking rules. Real agents get a stream each.
 /** A complete random game with 2 to 5 players. `each` runs after every turn and after final scoring. `blocked` names a tile that is drawn last, while everyone plays to leave it nowhere to go. */
 export function randomGame(seed: number, each: (game: Game, deckLeft: number) => void = () => {}, blocked?: string): GameRecord {
   const random = seededRandom(seed, "random-game");

@@ -1,7 +1,15 @@
 export type Random = () => number;
 
-/** Seeded random numbers in [0, 1). Each named stream is separate, so using one never changes another. */
+export const isSeed = (seed: number): boolean => Number.isInteger(seed) && seed >= 0 && seed <= MAX_SEED;
+
+const MAX_SEED = 0xffffffff;
+
+/**
+ * Seeded random numbers in [0, 1). Each named stream is separate, so using one never changes another.
+ * Seeds are 32-bit: within a stream, every one of them starts the generator differently. Larger ones could repeat a game.
+ */
 export function seededRandom(seed: number, stream: string): Random {
+  if (!isSeed(seed)) throw new RangeError(`seed must be a whole number from 0 to ${MAX_SEED}: ${seed}`);
   // FNV-1a folds the seed and stream name into a starting state, then the sfc32 generator runs from there.
   let hash = 0x811c9dc5;
   for (const char of `${stream}:${seed}`) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);

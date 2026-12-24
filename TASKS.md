@@ -4,19 +4,22 @@
 
 ## Now
 
-- [ ] 1.7 Speed pass
+- [ ] 2.1 Choose a visual direction
 
 ## Next
 
-- [ ] Phase 2, visual identity
+- [ ] 2.2 Style guide and design values, once a direction is chosen
 
 ## Later
 
 - [ ] Phases 3 to 9
+- [ ] With the agent framework (Phase 3): give each seat its own random stream, and pick uniformly without the 1 in 4 billion rounding bias
 - [ ] Read Jappert (2022) when the server responds, and look again for Heyden (2009)
 
 ## Done
 
+- 2026-12-23: **Gate 1** passed. Codex reviewed the engine: six findings fixed, two carried to Phase 3. 10,000 games agree again, and the engine is locked
+- 2026-12-23: 1.7 Speed: 1.17 million random turns per second on one core. The gate enforces 100,000
 - 2026-12-23: 1.6 The independent Python checker agrees on every turn and final score of 10,000 random games
 - 2026-12-23: 1.5 Final scoring and full games with 2 to 5 players. Eight reference games are locked
 - 2026-12-23: 1.4 Meeples, majorities and mid-game scoring. The Python checker agrees on every turn of 1,000 random games
