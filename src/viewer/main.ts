@@ -330,7 +330,8 @@ function setup(panel: HTMLElement, again: boolean): void {
     <label>Players<select id="players">${options([2, 3, 4, 5].map((n) => [String(n), `${n} players`]))}</select></label>
     <label>Opponents<select id="opponents">${options([...Object.entries(OPPONENTS).map(([n, what]): [string, string] => [n, `${title(n)}: ${what.toLowerCase()}`]), ["mix", "A mix, strongest first"]])}</select></label>
     <label>Your seat<select id="seat">${options([["first", "First"], ["last", "Last"], ["any", "Random"]])}</select></label>
-    <button class="main">Start game</button>${again && table?.tile !== null ? '<button class="quiet">Keep playing</button>' : ""}`;
+    <button class="main">Start game</button>${again && table?.tile !== null ? '<button class="quiet">Keep playing</button>' : ""}
+    <p>Playing at a real table? <a href="../follow/">Follow your game here</a>.</p>`;
   const value = (id: string) => $<HTMLSelectElement>(`#${id}`).value, [go, stay] = panel.querySelectorAll("button");
   go!.onclick = () => {
     const n = Number(value("players")), seat = { first: 0, last: n - 1, any: Math.floor(Math.random() * n) }[value("seat")]!;

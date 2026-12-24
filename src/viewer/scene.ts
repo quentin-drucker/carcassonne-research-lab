@@ -70,7 +70,7 @@ export interface BoardScene {
 }
 
 /** Prepares a board on which all these tiles can appear, in this order. It lies on a table in the room, under this area if given, or on a plain surface of this color. */
-export async function buildBoard(first: readonly PlacedTile[], seed: number, on: { table: TableKind; area?: Area } | { color: string }): Promise<BoardScene> {
+export async function buildBoard(first: readonly PlacedTile[], seed: number, on: { table: TableKind; area?: Area } | { color: string }, colors: readonly string[] = PLAYERS.map((p) => p.color)): Promise<BoardScene> {
   const models = await loadModels(MODELS);
   let tiles: readonly PlacedTile[] = [], pieces: Piece[] = [], number = new Map<Piece, number>();
   const scene = new THREE.Scene();
@@ -123,7 +123,7 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
   }
 
   const people = new THREE.Group(); scene.add(people);
-  const cloth = PLAYERS.map(({ color }) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6 }));
+  const cloth = colors.map((color) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6 }));
   const toward = THREE.MathUtils.degToRad(VIEW.camera.azimuth + 90) * 0.7; // Standing meeples face the camera. Lying ones rest on their back with the head pointing away.
   let now: View = { count: 0, meeples: [], scenery: true, flat: false };
 
@@ -256,7 +256,7 @@ export async function buildBoard(first: readonly PlacedTile[], seed: number, on:
   // Free places are flat plates on the table. Meeple spots are figures, solid when chosen.
   const offers = new THREE.Group(), plate = new THREE.BoxGeometry(TILE - 0.6, 0.12, TILE - 0.6), plateEdge = new THREE.EdgesGeometry(plate); scene.add(offers);
   const platePaint = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.24, depthWrite: false }), linePaint = new THREE.LineBasicNodeMaterial({ transparent: true, opacity: 0.9 });
-  const ghost = PLAYERS.map(({ color }) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6, transparent: true, opacity: 0.65 }));
+  const ghost = colors.map((color) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, color, roughness: 0.6, transparent: true, opacity: 0.65 }));
   function offer(free: readonly { x: number; y: number }[], spots: readonly Meeple[], chosen: number | null, color: string): void {
     offers.clear(); platePaint.color.set(color); linePaint.color.set(color);
     for (const { x, y } of free) {

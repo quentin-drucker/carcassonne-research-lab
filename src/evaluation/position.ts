@@ -18,6 +18,9 @@ export interface Rebuilt {
   seatOf: number[];
   /** Tiles still to be drawn, by type. */
   unseen: number[];
+  /** The board may be turned in `game`: where a table square is, and how many quarters clockwise everything turned. */
+  cellAt: (x: number, y: number) => number;
+  turns: number;
 }
 
 /** Builds the position, or throws an error that says what cannot be right. */
@@ -67,5 +70,5 @@ export function rebuild({ scores, next, tiles, meeples }: TablePosition): Rebuil
     land.claims[land.feature(segment)]! += 1 << (3 * seat);
   }
   scores.forEach((s, p) => (game.scores[seatOf[p]!] = s));
-  return { game, seatOf, unseen };
+  return { game, seatOf, unseen, cellAt, turns };
 }

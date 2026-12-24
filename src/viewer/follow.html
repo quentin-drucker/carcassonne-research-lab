@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="real">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Real game, Carcassonne Research Lab</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya/latin-500.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/alegreya-sans/latin-700.css">
+<link rel="stylesheet" href="replay.css">
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.webgpu.js","three/webgpu":"../../node_modules/three/build/three.webgpu.js","three/tsl":"../../node_modules/three/build/three.tsl.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<header><h1 id="title">Real game</h1><nav aria-label="Site"><a href="../">Overview</a><a href="../results/">Results</a><a href="../replay/?play">Play</a></nav></header>
+<main>
+  <section id="view" aria-label="Board">
+    <p id="wait" role="status">Setting up the board</p>
+    <div class="tools" role="toolbar" aria-label="View">
+      <button id="scenery" aria-pressed="true">Scenery</button>
+      <button id="above" class="square" aria-pressed="false" aria-label="View from above" title="View from above"></button>
+      <button id="fit" class="square" aria-label="Show the whole board" title="Show the whole board"></button>
+      <button id="out" class="square" aria-label="Zoom out" title="Zoom out">&minus;</button>
+      <button id="in" class="square" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
+  </section>
+  <aside>
+    <section id="yours" aria-live="polite"></section>
+    <section id="standings" hidden><h2 id="ahead">Score</h2><ol id="real-scores"></ol><p id="how"></p></section>
+  </aside>
+  <input id="photo" type="file" accept="image/*" aria-label="Photo of the board" hidden>
+</main>
+<script type="module" src="follow.ts"></script>
+</html>

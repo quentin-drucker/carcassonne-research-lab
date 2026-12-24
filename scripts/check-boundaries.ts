@@ -8,9 +8,10 @@ const ALLOWED: Record<string, string[]> = {
   formats: ["engine"],
   agents: ["engine"],
   evaluation: ["engine", "agents"],
+  vision: ["engine"],
   experiments: ["engine", "formats", "agents", "evaluation"],
   design: [],
-  viewer: ["engine", "formats", "agents", "evaluation", "design"],
+  viewer: ["engine", "formats", "agents", "evaluation", "vision", "design"],
   site: ["engine", "formats", "agents", "evaluation", "design", "viewer"],
 };
 
