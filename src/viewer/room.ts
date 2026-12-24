@@ -18,15 +18,18 @@ function painted(width: number, height: number, paint: (c: CanvasRenderingContex
 }
 
 /** A square of wood with its grain along x. It repeats without a seam. */
-function wood({ base, dark, light, planks }: (typeof TABLES)[TableKind]): THREE.CanvasTexture {
-  const size = 2048, rows = planks ? 6 : 1, tall = size / rows;
+function wood({ base, dark, light, boards }: (typeof TABLES)[TableKind]): THREE.CanvasTexture {
+  const size = 2048, rows = { one: 1, joined: 9, planks: 6 }[boards], tall = size / rows;
   return painted(size, size, (c) => {
     const random = seededRandom(3, "wood"), turn = (2 * Math.PI) / size;
     c.fillStyle = base; c.fillRect(0, 0, size, size);
     for (let row = 0; row < rows; row++) {
       const top = row * tall;
       c.save(); c.beginPath(); c.rect(0, top, size, tall); c.clip();
-      if (planks) { c.globalAlpha = random() * 0.35; c.fillStyle = random() < 0.5 ? dark : light; c.fillRect(0, top, size, tall); }
+      if (rows > 1) { // Every board has its own tone. Joined ones alternate, so that neighbors always differ a little.
+        const lighter = boards === "joined" ? row % 2 === 0 : random() >= 0.5;
+        c.globalAlpha = boards === "joined" ? (lighter ? 0.15 : 0.06) + random() * 0.22 : random() * 0.35; c.fillStyle = lighter ? light : dark; c.fillRect(0, top, size, tall);
+      }
       for (let i = 0; i < 900 / rows; i++) {
         const y = top + random() * tall, sway = (4 + random() * 14) / Math.sqrt(rows), phase = random() * 6.28, waves = 1 + Math.floor(random() * 2);
         c.strokeStyle = random() < 0.6 ? dark : light; c.globalAlpha = 0.05 + random() * 0.16; c.lineWidth = 0.8 + random() ** 3 * 9;
@@ -36,7 +39,7 @@ function wood({ base, dark, light, planks }: (typeof TABLES)[TableKind]): THREE.
           c.stroke();
         }
       }
-      if (planks) { // A gap along each plank and one where two boards meet.
+      if (boards === "planks") { // A gap along each plank and one where two boards meet.
         const joint = random() * (size - 8);
         c.fillStyle = dark; c.globalAlpha = 0.9; c.fillRect(0, top, size, 5); c.fillRect(joint, top, 5, tall);
         c.fillStyle = light; c.globalAlpha = 0.35; c.fillRect(0, top + 5, size, 3);

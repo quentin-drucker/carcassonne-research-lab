@@ -109,15 +109,18 @@ export const ROOM = {
   night: "#16233a", dusk: "#5d6a72", hills: ["#25382b", "#34462f"], books: ["#5b2320", "#2f4636", "#2b3a52", "#6a4a25", "#46284a", "#3a2a1e", "#7a5f3a"],
 };
 
-/** Kinds of playing table. Felt lies inside a wooden rim. */
+/** The table every game lies on. Change it here, or try another one with ?table=NAME. */
+export const TABLE: TableKind = "oak";
+
+/** Kinds of playing table. The top is one piece, boards joined without gaps, or planks with gaps and pegs. Felt lies inside a wooden rim. */
 export const TABLES = {
-  mahogany: { name: "Mahogany", base: "#573228", dark: "#2f1c18", light: "#7f5445", planks: false, felt: null },
-  walnut: { name: "Walnut", base: "#4f3e36", dark: "#2a201b", light: "#786256", planks: false, felt: null },
-  oak: { name: "Honey oak", base: "#927659", dark: "#634a35", light: "#b39a7b", planks: false, felt: null },
-  ebony: { name: "Ebony", base: "#2f2b29", dark: "#191615", light: "#4d4642", planks: false, felt: null },
-  farmhouse: { name: "Farmhouse planks", base: "#6b5644", dark: "#3b2d22", light: "#92795f", planks: true, felt: null },
-  felt: { name: "Felt top", base: "#573228", dark: "#2f1c18", light: "#7f5445", planks: false, felt: "#4c2f2c" },
-};
+  oak: { name: "Honey oak", base: "#927659", dark: "#634a35", light: "#b39a7b", boards: "joined", felt: null },
+  mahogany: { name: "Mahogany", base: "#573228", dark: "#2f1c18", light: "#7f5445", boards: "one", felt: null },
+  walnut: { name: "Walnut", base: "#4f3e36", dark: "#2a201b", light: "#786256", boards: "one", felt: null },
+  ebony: { name: "Ebony", base: "#2f2b29", dark: "#191615", light: "#4d4642", boards: "one", felt: null },
+  farmhouse: { name: "Farmhouse planks", base: "#6b5644", dark: "#3b2d22", light: "#92795f", boards: "planks", felt: null },
+  felt: { name: "Felt top", base: "#573228", dark: "#2f1c18", light: "#7f5445", boards: "one", felt: "#4c2f2c" },
+} as const;
 export type TableKind = keyof typeof TABLES;
 
 /** Degrees. Azimuth is where the camera or sun stands: 0 east, 90 north. The field of view is vertical. */

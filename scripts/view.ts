@@ -40,7 +40,7 @@ else {
   const shots: Record<string, string> = {
     default: "board=diorama&picture=default", close: "board=diorama&picture=close", top: "board=diorama&picture=top", "top-plain": "board=diorama&picture=top&scenery=off",
     "all-tiles": "board=all&picture=default", "all-tiles-top": "board=all&picture=top",
-    game: `${FULL}&picture=default`, "game-close": `${FULL}&picture=close`, "game-top": `${FULL}&picture=top`, "game-weak": `${FULL}&picture=default&gpu=low-power`, "game-weak-sharp": `${FULL}&picture=default&gpu=low-power&sharp=1.6`,
+    game: `${FULL}&picture=default`, "game-close": `${FULL}&picture=close`, "game-top": `${FULL}&picture=top`, "game-weak": `${FULL}&picture=default&gpu=low-power`, "game-weak-most": `${FULL}&picture=default&gpu=low-power&sharp=1.323`, "game-weak-sharp": `${FULL}&picture=default&gpu=low-power&sharp=1.6`,
     "game-low-fire": `${FULL}&picture=low&from=5`, "game-low-window": `${FULL}&picture=low&from=35`, "game-low": `${FULL}&picture=low`, "game-low-east": `${FULL}&picture=low&from=60`, "game-low-west": `${FULL}&picture=low&from=170`,
     arriving: "turn=20&picture=default&arriving=0.4", "arriving-top": "turn=20&picture=top&arriving=0.4",
     ...Object.fromEntries(Object.keys(TABLES).flatMap((t) => [[`table-${t}`, `turn=30&picture=default&table=${t}`], [`table-${t}-low`, `turn=30&picture=low&from=5&table=${t}`]])),
