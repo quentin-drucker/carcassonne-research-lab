@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "first-results",
+  "type": "object",
+  "required": ["format", "sources", "tournament", "seats"],
+  "additionalProperties": false,
+  "definitions": {
+    "share": { "type": "number", "minimum": 0, "maximum": 1 },
+    "estimate": { "type": "object", "required": ["share", "low", "high"], "additionalProperties": false, "properties": { "share": { "$ref": "#/definitions/share" }, "low": { "$ref": "#/definitions/share" }, "high": { "$ref": "#/definitions/share" } } }
+  },
+  "properties": {
+    "format": { "const": "first-results/1" },
+    "sources": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "tournament": {
+      "type": "object",
+      "required": ["decks", "games", "agents", "pairs", "points"],
+      "additionalProperties": false,
+      "properties": {
+        "decks": { "type": "integer", "minimum": 1 },
+        "games": { "type": "integer", "minimum": 1 },
+        "agents": { "type": "array", "items": { "type": "string" } },
+        "pairs": {
+          "type": "array",
+          "items": { "type": "object", "required": ["a", "b", "share", "low", "high"], "additionalProperties": false, "properties": { "a": { "type": "string" }, "b": { "type": "string" }, "share": { "$ref": "#/definitions/share" }, "low": { "$ref": "#/definitions/share" }, "high": { "$ref": "#/definitions/share" } } }
+        },
+        "points": { "type": "object", "additionalProperties": { "type": "number" } }
+      }
+    },
+    "seats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["agent", "players", "decks", "games", "seats"],
+        "additionalProperties": false,
+        "properties": { "agent": { "type": "string" }, "players": { "type": "integer", "minimum": 2, "maximum": 5 }, "decks": { "type": "integer" }, "games": { "type": "integer" }, "seats": { "type": "array", "items": { "$ref": "#/definitions/estimate" } } }
+      }
+    }
+  }
+}

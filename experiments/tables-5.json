@@ -1,0 +1,33 @@
+{
+  "id": "tables-5",
+  "question": "R9: how do the five strategies do at a mixed table of 5?",
+  "purpose": "test",
+  "ruleset": "base-v1",
+  "agents": [
+    {
+      "name": "greedy",
+      "version": 1
+    },
+    {
+      "name": "saver",
+      "version": 1
+    },
+    {
+      "name": "builder",
+      "version": 1
+    },
+    {
+      "name": "blocker",
+      "version": 1
+    },
+    {
+      "name": "balanced",
+      "version": 1
+    }
+  ],
+  "playersPerGame": 5,
+  "tileSeeds": {
+    "first": 2100000,
+    "count": 10000
+  }
+}

@@ -9,8 +9,8 @@ import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 
-const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".json": "application/json", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff" };
-const PUBLIC = ["src", "assets", "data", "node_modules"];
+const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".json": "application/json", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
+const PUBLIC = ["src", "assets", "data", "node_modules", "_site"];
 type Result = { image?: string; error?: string; triangles?: number; gpuMs?: number; buildMs?: number };
 let received: (r: Result) => void = () => {};
 const pictures = process.argv[2] === "pictures";
@@ -23,7 +23,7 @@ const server = createServer((request, response) => {
   }
   if (request.url === "/") { response.writeHead(302, { location: "/src/viewer/index.html" }).end(); return; }
   try {
-    const path = normalize(decodeURIComponent(new URL(request.url!, "http://localhost").pathname)).slice(1);
+    const path = normalize(decodeURIComponent(new URL(request.url!, "http://localhost").pathname).replace(/\/$/, "/index.html")).slice(1);
     if (!PUBLIC.includes(path.split(sep)[0]!)) throw new Error("not public");
     const file = readFileSync(path);
     response.setHeader("content-type", TYPES[extname(path)] ?? "application/octet-stream");

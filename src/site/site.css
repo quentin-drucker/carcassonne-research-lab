@@ -1,0 +1,74 @@
+/* The reading pages. Colors come from the reading theme in src/design/tokens.ts. */
+@import "@fontsource/alegreya/latin-500.css";
+@import "@fontsource/alegreya-sans/latin-400.css";
+@import "@fontsource/alegreya-sans/latin-700.css";
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 18px/1.5 "Alegreya Sans", "Segoe UI", system-ui, sans-serif; font-variant-numeric: lining-nums tabular-nums }
+header, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 24px }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding-top: 16px; padding-bottom: 16px }
+.home { font: 500 22px/1.15 "Alegreya", Georgia, serif; color: var(--text); text-decoration: none }
+nav { display: flex; gap: 24px }
+nav a { padding: 8px 0 }
+nav a[aria-current] { color: var(--text); text-decoration-thickness: 3px }
+a { color: var(--accent); text-underline-offset: 4px }
+a:hover { color: var(--text) }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+h1, h2, h3 { font-family: "Alegreya", Georgia, serif; font-weight: 500; line-height: 1.15; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(36px, 6vw, 48px) }
+h2 { font-size: 28px; margin-bottom: 12px }
+h3 { font-size: 22px; margin-bottom: 4px }
+p, ul { max-width: 70ch; margin: 0 0 16px }
+li { margin-bottom: 8px }
+section { margin-top: 48px }
+
+.opening { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px 48px; align-items: end; padding: 32px 0 }
+.opening h1 { max-width: 14ch }
+.opening p, .lead { font-size: 22px; line-height: 1.4; margin: 0 }
+.board { display: block; position: relative; border-radius: 8px; overflow: hidden }
+.board img { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 940; object-fit: cover }
+.board span { position: absolute; left: 16px; bottom: 16px; padding: 10px 16px; border-radius: 4px; background: var(--accent); color: var(--page); font-weight: 700 }
+.board:hover span { background: var(--text) }
+.findings article { display: grid; grid-template-columns: 1fr 1.6fr; gap: 4px 48px; padding: 16px 0; border-top: 1px solid var(--line) }
+.findings article p { margin: 0 }
+.findings > p { padding-top: 16px; border-top: 1px solid var(--line); max-width: none }
+
+main > h1 { padding-top: 32px; margin-bottom: 12px }
+.lead { max-width: 60ch }
+.players { margin: 0; max-width: 760px }
+.players div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line) }
+.players dt { font-weight: 700 } .players dd { margin: 0 }
+.note, caption, details { color: var(--muted-text) }
+.note, caption { font-size: 15px }
+caption { text-align: left; padding-bottom: 8px }
+.scroll { overflow-x: auto; margin-bottom: 12px }
+table { border-collapse: collapse; color: var(--text) }
+th, td { padding: 8px 16px 8px 0; text-align: left; font-weight: 400 }
+thead th { font-weight: 700 }
+tbody tr { border-top: 1px solid var(--line) }
+.matrix { border-collapse: separate; border-spacing: 2px }
+.matrix th, .matrix td { padding: 10px 8px }
+.matrix tbody th { font-weight: 700; padding-left: 0 }
+.matrix thead th, .matrix tbody td { width: 108px; text-align: center }
+.matrix tbody td { font-weight: 700 }
+.level-1 { background: var(--diverging-1); color: var(--panel) } .level-2 { background: var(--diverging-2) } .level-3 { background: var(--diverging-3) } .level-4 { background: var(--diverging-4) } .level-5 { background: var(--diverging-5); color: var(--panel) }
+summary { cursor: pointer; padding: 8px 0; color: var(--accent) }
+
+.panels { display: flex; flex-wrap: wrap; gap: 24px 32px; margin: 24px 0 12px }
+figure { margin: 0 } figcaption { font-weight: 700 }
+.panels svg { display: block; max-width: 100%; height: auto; font-size: 15px; fill: var(--muted-text) }
+.panels .value { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--page); stroke-width: 4px }
+.grid { stroke: var(--line) } .equal { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 4 } .spread { stroke: var(--accent); stroke-width: 2 }
+.more { fill: var(--accent); stroke: var(--accent); stroke-width: 2 } .fewer { fill: var(--page); stroke: var(--accent); stroke-width: 2 }
+.key { width: 16px; height: 16px; vertical-align: -2px; margin-left: 12px } .key:first-child { margin-left: 0 }
+
+footer { margin-top: 72px; padding-top: 16px; padding-bottom: 32px; font-size: 15px; color: var(--muted-text) }
+footer::before { content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 16px }
+@media (max-width: 720px) {
+  header, main, footer { padding-left: 16px; padding-right: 16px }
+  .opening, .findings article { grid-template-columns: 1fr }
+  .opening { padding: 16px 0 24px }
+  .board { margin: 0 -16px; border-radius: 0 }
+  .board img { aspect-ratio: 4 / 3 }
+  .matrix { font-size: 15px } .matrix th, .matrix td { padding: 10px 3px }
+  .matrix thead th, .matrix tbody td { width: auto; min-width: 52px }
+}
