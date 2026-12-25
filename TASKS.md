@@ -16,6 +16,7 @@ Nothing. Quentin ended active work on 2026-12-24. The site and repository stay p
 
 ## Done
 
+- 2026-12-24: The tip about the view button appears every time a game, replay or real game is opened, no longer only the first time
 - 2026-12-24: "Real game" shows the best moves for the drawn tile: spot, turn and meeple. One button places the best one, it can be changed, and nothing counts until it is confirmed. With settings for how it thinks ([advice](docs/agents.md#advice-for-a-real-game)). Checked in a desktop browser and at an emulated 375 x 812
 - 2026-12-24: Trailer of 38 seconds in the README and on the overview page, made from the real pages and boards by the scripts in `assets/trailer/`
 - 2026-12-24: Every page, chart, replay and picture uses the colors of the real meeples: red, blue, yellow, black and green (D-016). Looked at in the browser on every page

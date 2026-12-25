@@ -30,12 +30,11 @@ if (shot.stage) {
         const due = waiting.filter((x) => x.at <= now); waiting = waiting.filter((x) => x.at > now); due.forEach((x) => x.act());
         const list = queue; queue = []; list.forEach((act) => act(now));
       };
-      for (const kind of ["play", "replay"]) localStorage.setItem(`carcassonne-tip-${kind}`, "seen");
     });
     if (name === "play") { const { saved } = liveGame(); await page.addInitScript((s: string) => localStorage.setItem("carcassonne-live-game", s), JSON.stringify(saved)); }
   });
   await page.waitForFunction("!document.querySelector('#wait')", undefined, { timeout: 60000 });
-  await page.addStyleTag({ content: `${shot.style ?? ""} #pointer { position: fixed; left: 0; top: 0; z-index: 99; width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 2px 3px #0009) } #ring { position: fixed; z-index: 98; border: 3px solid #f2ebdd; border-radius: 50%; pointer-events: none; opacity: 0 } #photo { display: none }` });
+  await page.addStyleTag({ content: `${shot.style ?? ""} #tip { display: none } #pointer { position: fixed; left: 0; top: 0; z-index: 99; width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 2px 3px #0009) } #ring { position: fixed; z-index: 98; border: 3px solid #f2ebdd; border-radius: 50%; pointer-events: none; opacity: 0 } #photo { display: none }` });
   await page.evaluate(() => { document.body.insertAdjacentHTML("beforeend", '<div id="ring"></div><svg id="pointer" viewBox="0 0 24 24"><path d="M3 2l7.5 18 2.6-7.4L20.5 10z" fill="#fff" stroke="#1c1b1a" stroke-width="1.6" stroke-linejoin="round"/></svg>'); });
   await shot.prepare?.(page, PHOTO);
   await page.waitForTimeout(1500);

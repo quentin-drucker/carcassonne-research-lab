@@ -119,7 +119,7 @@ function panel(): void {
   if (mode.kind === "setup") {
     html = `<h2>Follow a real game</h2>${say}<p>Copy the game on your table, tile by tile or from a photo, and see who is ahead and what the best move is.</p>
       <fieldset><legend>Who is playing? Choose in playing order.</legend><div class="choices">${MEEPLE_COLORS.map((c) => button(c, `${wood(c)}${title(c)}${chosen.includes(c) ? ` ${chosen.indexOf(c) + 1}` : ""}`, () => { chosen = chosen.includes(c) ? chosen.filter((o) => o !== c) : [...chosen, c]; panel(); }, "", `aria-pressed="${chosen.includes(c)}"`)).join("")}</div></fieldset>
-      ${button("photo", "Start from a photo", askPhoto, "main", chosen.length < 2 ? "disabled" : "")}${button("first", "Start with the first tile", () => { rig.following = true; change(newGame(chosen)); }, "", chosen.length < 2 ? "disabled" : "")}
+      ${button("photo", "Start from a photo", askPhoto, "main", chosen.length < 2 ? "disabled" : "")}${button("first", "Start with the first tile", () => { rig.following = true; change(newGame(chosen)); showTip(); }, "", chosen.length < 2 ? "disabled" : "")}
       ${game ? button("keep", "Keep the game I have", () => go({ kind: "idle" }), "quiet") : ""}`;
   } else if (mode.kind === "reading") html = '<h2>Reading your photo</h2><p>This takes a few seconds. The photo stays on this device.</p>';
   else if (mode.kind === "pick") {
@@ -276,7 +276,7 @@ async function usePhoto(file: File): Promise<void> {
     if (fresh.has(place) && reading.unsure[i]) check.push(place);
   });
   const lost = reading.meeples.length - next.meeples.length - finished.length;
-  rig.following = true;
+  rig.following = true; if (starting) showTip();
   change(next, { kind: "idle" }, `${same ? (added.length ? `Added ${plural(added.length, "new tile")}.` : "No new tiles.") : `Read ${plural(added.length, "tile")}.`} ${plural(next.meeples.length, "meeple")} on the board.${lost > 0 ? ` ${plural(lost, "meeple")} could not be placed.` : ""}${finished.length ? ` Left out because they stand on something finished: ${finished.join(", ")}. Score those and take the meeples back.` : ""} Compare it with your table, then enter the scores and select who is next.`);
 }
 
@@ -323,6 +323,12 @@ function judge(): void {
 }
 
 // ---- Controls ----
+/** Points out the view button every time a game is opened. */
+function showTip(): void { $("#tip").hidden = false; }
+function closeTip(): void { $("#tip").hidden = true; }
+$("#got-it").onclick = () => { closeTip(); canvas.focus(); };
+addEventListener("pageshow", (e) => { if (e.persisted && game && mode.kind !== "setup") showTip(); }); // The browser can bring the page back without loading it.
+
 function resize(): void {
   const w = view.clientWidth, h = view.clientHeight;
   if (!w || !h) return;
@@ -330,7 +336,7 @@ function resize(): void {
 }
 $("#fit").innerHTML = icon(ICONS.frameBoard); $("#above").innerHTML = icon(ICONS.topView);
 $("#fit").onclick = () => rig.fit(game?.tiles ?? [START]); $("#in").onclick = () => rig.zoom(1.4); $("#out").onclick = () => rig.zoom(1 / 1.4);
-$("#above").onclick = () => { rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); };
+$("#above").onclick = () => { closeTip(); rig.setFlat(!rig.flat); $("#above").setAttribute("aria-pressed", String(rig.flat)); draw(); };
 $("#scenery").onclick = () => { scenery = !scenery; $("#scenery").setAttribute("aria-pressed", String(scenery)); draw(); };
 $<HTMLInputElement>("#photo").onchange = (e) => { const input = e.target as HTMLInputElement, file = input.files?.[0]; input.value = ""; if (file) void usePhoto(file); };
 
@@ -354,10 +360,11 @@ canvas.addEventListener("pointerup", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches("input, select")) return;
   if (/^r$/i.test(e.key) && !e.repeat) { turnTrial(); turnEdited(); }
-  else if (e.key === "Escape" && game && mode.kind !== "setup" && mode.kind !== "reading") go({ kind: "idle" });
+  else if (e.key === "Escape") { closeTip(); if (game && mode.kind !== "setup" && mode.kind !== "reading") go({ kind: "idle" }); }
 });
 new ResizeObserver(resize).observe(view);
 
 resize(); rig.setFlat(true); $("#above").setAttribute("aria-pressed", "true"); rig.following = true;
 panel(); draw(); standings();
+if (game) showTip();
 await renderer.setAnimationLoop(() => { rig.update(); if (stale) { stale = false; board.room?.follow(rig.camera); renderer.render(board.scene, rig.camera); } });

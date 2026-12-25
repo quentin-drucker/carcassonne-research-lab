@@ -281,16 +281,9 @@ function next(): void {
   thinker.postMessage(asked.saved);
 }
 
-const TIP = `carcassonne-tip-${live ? "play" : "replay"}`;
-/** Points out the view button the first time someone opens a game to play, and the first time to watch. */
-function showTip(): void {
-  try { $("#tip").hidden = localStorage.getItem(TIP) !== null; } catch { /* Without storage it could never stay closed. */ }
-}
-function closeTip(): void {
-  if ($("#tip").hidden) return;
-  $("#tip").hidden = true;
-  try { localStorage.setItem(TIP, "seen"); } catch { /* It returns next time. */ }
-}
+/** Points out the view button every time a game is opened, to play or to watch. */
+function showTip(): void { $("#tip").hidden = false; }
+function closeTip(): void { $("#tip").hidden = true; }
 
 function start(saved: Saved): void {
   thinker?.terminate(); thinker = null; trial = null; play(false); choose(null);
@@ -374,5 +367,6 @@ if (picture) {
 } else {
   listen(); play(false); if (live) next();
   if (game) showTip();
+  addEventListener("pageshow", (e) => { if (e.persisted && game) showTip(); }); // The browser can bring the page back without loading it.
   await renderer.setAnimationLoop(frame);
 }
